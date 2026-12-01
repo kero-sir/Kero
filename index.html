@@ -1710,6 +1710,7 @@ body.dark-mode .acesso-row{background:#38385a}
             <div class="pag-nav-item" data-tab="pedidos"><i class="fas fa-list"></i> Pedidos <span class="pag-nav-count" id="pagCountPedidos">0</span></div>
             <div class="pag-nav-item" data-tab="ap" id="pagTabAP"><i class="fas fa-file-invoice"></i> Contas a Pagar <span class="pag-nav-count" id="pagCountAP">0</span></div>
             <div class="pag-nav-item" data-tab="tes" id="pagTabTes"><i class="fas fa-university"></i> Tesouraria <span class="pag-nav-count" id="pagCountTes">0</span></div>
+            <div class="pag-nav-item" data-tab="fin" id="pagTabFin"><i class="fas fa-check-double"></i> Finalizados <span class="pag-nav-count" id="pagCountFin">0</span></div>
             <div class="pag-nav-item" data-tab="fornecedores"><i class="fas fa-truck"></i> Fornecedores</div>
             <div class="pag-nav-item" data-tab="config"><i class="fas fa-cog"></i> Configurações</div>
         </nav>
@@ -1718,6 +1719,7 @@ body.dark-mode .acesso-row{background:#38385a}
         <div id="pagViewPedidos" class="pag-view" style="display:none"></div>
         <div id="pagViewAP" class="pag-view" style="display:none"></div>
         <div id="pagViewTes" class="pag-view" style="display:none"></div>
+        <div id="pagViewFin" class="pag-view" style="display:none"></div>
         <div id="pagViewFornecedores" class="pag-view" style="display:none"></div>
         <div id="pagViewConfig" class="pag-view" style="display:none"></div>
     </div>
@@ -2131,8 +2133,8 @@ body.dark-mode .acesso-row{background:#38385a}
             'luzia.cauica@accordgrouplda.com': 'Recrutador',
         };
 
-        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
-        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
+        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
         const PERFIS_QUE_APROVAM = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
@@ -4063,7 +4065,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             function getStatusText(s) { const map = { 'em_validacao_rh': 'Em Validação RH', 'em_validacao_financas': 'Em Validação CG', 'em_validacao_director': 'Em Validação Director', 'aprovada': 'Aprovada', 'aguardando_confirmacao': 'Aguardando Confirmação', 'concluida': 'Concluída', 'rejeitada': 'Rejeitada', 'devolvida_solicitante': 'Devolvida para Edição' }; return map[s] || s; }
             function getTipoText(t) { const map = { 'mudanca_area': 'Mudança de Área', 'mudanca_salarial': 'Mudança Salarial', 'promocao': 'Promoção' }; return map[t] || t; }
             function formatarMoeda(v) { return (v || 0).toLocaleString('pt-AO') + ' Kz'; }
-            function gerarCodigo() { const ano = new Date().getFullYear(), mes = String(new Date().getMonth() + 1).padStart(2, '0'); const seq = String(reqs.length + 1).padStart(4, '0'); return `MOB-${ano}${mes}-${seq}`; }
+            function gerarCodigo() { const ano = new Date().getFullYear(), mes = String(new Date().getMonth() + 1).padStart(2, '0'); const seq = String(reqs.reduce((m, r) => Math.max(m, parseInt(String(r.codigo).split('-').pop()) || 0), 0) + 1).padStart(4, '0'); return `MOB-${ano}${mes}-${seq}`; }
             function salvarLocal() { localStorage.setItem('mobilidadeReqs', JSON.stringify(reqs)); }
             function carregarLocal() { try { const dados = localStorage.getItem('mobilidadeReqs'); if (dados) reqs = JSON.parse(dados); else reqs = []; } catch (e) { reqs = []; } }
             async function salvarNoSharePoint(req) {
@@ -4087,7 +4089,14 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                         const data = await resp.json();
                         if (data.value && data.value.length > 0) {
                             const spReqs = data.value.map(item => { const f = item.fields; let hist = []; try { hist = JSON.parse(f.Historico || '[]'); } catch (e) {} return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: f.Typo || '', colaborador: f.Colaborador || '', funcaoAtual: f.FuncaoAtual || '', novaFuncao: f.NovaFuncao || '', areaAtual: f.AreaAtual || '', novaArea: f.NovaArea || '', salarioAtual: f.SalarioAtual || 0, novoSalario: f.NovoSalario || 0, justificativa: f.Justificativa || '', status: f.Status || 'em_validacao_rh', dataCriacao: f.DataCriacao || new Date().toISOString(), criadoPor: f.CriadoPor || '', criadoPorEmail: f.CriadoPorEmail || '', direcao: f.Direcao || '', historicoComentarios: hist }; });
-                            for (const sp of spReqs) { const idx = reqs.findIndex(r => r.id === sp.id); if (idx >= 0) reqs[idx] = { ...reqs[idx], ...sp }; else reqs.push(sp); }
+                            for (const sp of spReqs) { const idx = reqs.findIndex(r => r.id === sp.id || (r.codigo && r.codigo === sp.codigo)); if (idx >= 0) reqs[idx] = { ...reqs[idx], ...sp }; else reqs.push(sp); }
+                            const _k1 = new Set(), _k2 = new Set();
+                            reqs = reqs.filter(r => {
+                                const a = r.codigo || r.id;
+                                const b = [r.colaborador, r.tipo, r.novaFuncao, r.novaArea, r.justificativa, r.criadoPorEmail, String(r.dataCriacao).slice(0, 16)].join('|');
+                                if (_k1.has(a) || _k2.has(b)) return false;
+                                _k1.add(a); _k2.add(b); return true;
+                            });
                             salvarLocal();
                             mostrarNotificacao(`✅ ${spReqs.length} requisições de mobilidade carregadas.`, 'success');
                         }
@@ -4178,7 +4187,14 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 const max = Math.max(...Object.values(counts), 1);
                 container.innerHTML = `<div class="status-detalhado-container">${['em_validacao_rh','em_validacao_financas','em_validacao_director','aprovada','aguardando_confirmacao','concluida','rejeitada'].map(s => `<div class="status-card ${s}"><div class="status-header"><div class="status-titulo">${getStatusText(s)}</div><div class="status-quantidade">${counts[s]}</div></div><div class="grafico-barra"><div class="grafico-barra-fill roxo-fill" style="width:${(counts[s]/max)*100}%;background:${s==='em_validacao_rh'?'#4CAF50':s==='em_validacao_financas'?'#FF9800':s==='em_validacao_director'?'#f44336':s==='aprovada'?'#4CAF50':s==='aguardando_confirmacao'?'#9c27b0':s==='concluida'?'#607d8b':'#f44336'};">${counts[s]||''}</div></div><div class="status-detalhes"><div class="detalhe-item"><span class="detalhe-label">Percentual:</span><span class="detalhe-valor">${total>0?((counts[s]/total)*100).toFixed(1):0}%</span></div></div></div>`).join('')}</div>`;
             }
+            let _criando = false;
             async function criarRequisicao(e) {
+                e.preventDefault();
+                if (_criando) return;
+                _criando = true;
+                try { await _criarReq(e); } finally { _criando = false; }
+            }
+            async function _criarReq(e) {
                 e.preventDefault();
                 const tipo = document.getElementById('mobTipoRequisicao').value;
                 const colaborador = document.getElementById('mobColaborador').value.trim();
@@ -4187,10 +4203,13 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 const areaAtual = document.getElementById('mobAreaAtual').value.trim();
                 const novaArea = document.getElementById('mobNovaArea').value.trim();
                 if (!tipo || !colaborador || !direcao || !areaAtual || !novaArea || !justificativa || !document.getElementById('mobFuncaoAtual').value.trim() || !document.getElementById('mobNovaFuncao').value.trim()) { mostrarNotificacao('Preencha todos os campos obrigatórios (Direção, Funções e Áreas incluídas)!', 'error'); return; }
+                const _nf = document.getElementById('mobNovaFuncao').value.trim().toLowerCase();
+                const _dup = reqs.find(r => !['rejeitada', 'concluida'].includes(r.status) && String(r.colaborador).trim().toLowerCase() === colaborador.toLowerCase() && r.tipo === tipo && String(r.novaFuncao || '').trim().toLowerCase() === _nf && String(r.novaArea || '').trim().toLowerCase() === novaArea.toLowerCase());
+                if (_dup) { mostrarNotificacao('Já existe uma requisição em curso para este colaborador (' + _dup.codigo + ').', 'warning'); return; }
                 const nova = { id: Date.now().toString(), codigo: gerarCodigo(), tipo, colaborador, funcaoAtual: document.getElementById('mobFuncaoAtual').value.trim(), novaFuncao: document.getElementById('mobNovaFuncao').value.trim(), direcao, areaAtual, novaArea, salarioAtual: parseFloat(document.getElementById('mobSalarioAtual').value) || 0, novoSalario: parseFloat(document.getElementById('mobNovoSalario').value) || 0, justificativa, status: 'em_validacao_rh', dataCriacao: new Date().toISOString(), criadoPor: usuarioAtual.nome, criadoPorEmail: usuarioAtual.email, historicoComentarios: [{ id: Date.now().toString(), acao: 'criacao', usuario: usuarioAtual.nome, perfil: usuarioAtual.perfil, comentario: 'Requisição criada.', data: new Date().toISOString() }] };
                 reqs.unshift(nova);
                 salvarLocal();
-                await salvarNoSharePoint(nova);
+                await salvarNoSharePoint(nova); salvarLocal();
                 fecharModal('modalNovaRequisicaoMob');
                 document.getElementById('formNovaRequisicaoMob').reset();
                 filtrarRequisicoes(); renderizarRequisicoes(); renderizarAprovacoes(); atualizarKPIs(); carregarDashboardTempos(); carregarDashboardStatus();
@@ -4419,7 +4438,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         // ============================================================
         const eanApp = (function() {
             const LISTA_EAN = 'EANPRODUTOS';
-            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
+            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
             const MAPA_LOJAS = { "TALATONA": "Kero Loja Talatona", "KILAMBA": "Kero Loja Kilamba", "MORRO BENTO": "Kero Loja Morro Bento", "NOVA VIDA": "Kero Loja Nova Vida", "LUBANGO": "Kero Loja Lubango", "HUAMBO": "Kero Loja Huambo", "LOBITO": "Kero Loja Lobito", "BENGUELA": "Kero Loja Benguela", "VIANA": "Kero Loja Viana", "GIKA": "Kero Loja Gika", "MARTIRES": "Kero Loja Mártires", "COMB.": "Kero Loja Combatentes", "CACUACO": "Kero Loja Cacuaco", "CD ZEE": "Armazém ZEE", "SONIT": "Armazém SONIT" };
             const LOJAS_KERO = Object.values(MAPA_LOJAS);
             const CONCORRENTES = ["Maxi", "Candando", "Shoprite", "Angomart"];
@@ -4889,7 +4908,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             function renderizarConcorrentes(prod) {
                 const grid = document.getElementById('concorrentesGrid'); if (!grid) return;
                 grid.innerHTML = CONCORRENTES.map(nome =>
-                    `<div class="concorrente-item"><span class="label">${nome}</span><input type="number" step="1" class="concorrente-input" data-concorrente="${nome}" value="${prod.concorrentes[nome] || 0}"></div>`
+                    `${['Shoprite'].includes(nome) ? `<div class="concorrente-item"><span class="label">${nome}</span><div class="value" style="font-size:18px;font-weight:700;padding:8px 0;">${formatarNumeroInteiro(prod.concorrentes[nome] || 0)} Kz</div></div>` : `<div class="concorrente-item"><span class="label">${nome}</span><input type="number" step="1" class="concorrente-input" data-concorrente="${nome}" value="${prod.concorrentes[nome] || 0}"></div>`}`
                 ).join('');
             }
 
@@ -5302,7 +5321,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 if (!produtoAtual) { const empty = document.getElementById('emptyStateEAN'); if (empty) empty.style.display = 'block'; }
                 const eanInput = document.getElementById('eanInput'); if (eanInput) eanInput.focus();
 
-                const isAdminOrErik = usuarioAtual && (usuarioAtual.perfil === 'Administrador' || usuarioAtual.email === 'marcio.carlos@accordgrouplda.com' || usuarioAtual.email === 'erikson.silva@accordgrouplda.com');
+                const isAdminOrErik = !!usuarioAtual && podeGerirEAN();
                 const btnImport = document.getElementById('btnImportExcel'), btnPub = document.getElementById('btnPublicarSharePoint'), btnNovoProd = document.getElementById('btnNovoProdutoEAN');
                 if (btnImport) btnImport.style.display = isAdminOrErik ? 'inline-block' : 'none';
                 if (btnPub) btnPub.style.display = isAdminOrErik ? 'inline-block' : 'none';
@@ -5326,6 +5345,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             let _concDados = { cols: CONCORRENTES.slice(), d: {} }, _driveIdEAN = null, _versoes = { p: '', c: '' }, _concSujo = false, _eventosOk = false;
             const normTxt = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
             const eanKey = v => String(v == null ? '' : v).replace(/\D/g, '').replace(/^0+/, '');
+            function podeImportarConc() { return !!usuarioAtual && (podeGerirEAN() || EMAILS_IMPORTACAO_EAN.includes(String(usuarioAtual.email).toLowerCase())); }
             function podeGerirEAN() { return typeof usuarioAtual !== 'undefined' && usuarioAtual && (usuarioAtual.perfil === 'Administrador' || PERMISSAO_PUBLICAR.includes(usuarioAtual.email)); }
 
             function compactarProduto(p) {
@@ -5468,7 +5488,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
 
             function importarConcorrentes(file) {
                 if (!file) return;
-                if (!podeGerirEAN()) { notificar('Sem permissão.', 'error'); return; }
+                if (!podeImportarConc()) { notificar('Sem permissão.', 'error'); return; }
                 const rd = new FileReader();
                 rd.onload = async function (e) {
                     try {
@@ -5507,7 +5527,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             }
             function configurarEventosExtra() {
                 const b = document.getElementById('btnImportConcorrentes'), f = document.getElementById('fileInputConcorrentes');
-                if (b) { b.style.display = podeGerirEAN() ? 'inline-block' : 'none'; b.onclick = () => f.click(); }
+                if (b) { b.style.display = podeImportarConc() ? 'inline-block' : 'none'; b.onclick = () => f.click(); }
                 if (f) f.onchange = function () { if (this.files.length) importarConcorrentes(this.files[0]); this.value = ''; };
             }
 
@@ -5751,6 +5771,7 @@ const app = (function () {
         const nAP=vis.filter(p=>p.status==='pendente').length, nTes=vis.filter(p=>['processamento','processado'].includes(p.status)).length;
         const cAP=$('#pagCountAP'); if(cAP)cAP.textContent=nAP;
         const cTes=$('#pagCountTes'); if(cTes)cTes.textContent=nTes;
+        const cFin=$('#pagCountFin'); if(cFin)cFin.textContent=vis.filter(p=>p.status==='executado').length;
         const tAP=$('#pagTabAP'); if(tAP)tAP.style.display=isAP()?'':'none';
         const tTes=$('#pagTabTes'); if(tTes)tTes.style.display=isTes()?'':'none';
         const btn=$('#pagBtnNovo'); if(btn)btn.style.display=podeCriar()?'':'none';
@@ -5766,7 +5787,7 @@ const app = (function () {
         subTabAtiva=tab;
         $$('#pagSubnav .pag-nav-item').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
         $$('.pag-view').forEach(v=>v.style.display='none');
-        const map={dashboard:'pagViewDashboard',pedidos:'pagViewPedidos',ap:'pagViewAP',tes:'pagViewTes',fornecedores:'pagViewFornecedores',config:'pagViewConfig'};
+        const map={dashboard:'pagViewDashboard',pedidos:'pagViewPedidos',ap:'pagViewAP',tes:'pagViewTes',fin:'pagViewFin',fornecedores:'pagViewFornecedores',config:'pagViewConfig'};
         const el=document.getElementById(map[tab]);
         if(el){el.style.display='block';renderView(tab);}
     }
@@ -5774,8 +5795,9 @@ const app = (function () {
     function renderView(tab){
         if(tab==='dashboard')$('#pagViewDashboard').innerHTML=htmlIndicadores(pedidosVisiveis())+htmlDashboard();
         if(tab==='pedidos'){$('#pagViewPedidos').innerHTML=htmlPedidos();renderTbodyPedidos();}
-        if(tab==='ap')$('#pagViewAP').innerHTML=htmlFilaAP();
-        if(tab==='tes')$('#pagViewTes').innerHTML=htmlFilaTes();
+        if(tab==='ap')$('#pagViewAP').innerHTML=(isAP()?htmlIndicadores(pedidosVisiveis()).split('<i data-s="tes"></i>')[0]:'')+htmlFilaAP();
+        if(tab==='tes')$('#pagViewTes').innerHTML=(isTes()?htmlIndicadores(pedidosVisiveis()).split('<i data-s="tes"></i>')[1]:'')+htmlFilaTes();
+        if(tab==='fin')$('#pagViewFin').innerHTML=htmlFinalizados();
         if(tab==='fornecedores'){$('#pagViewFornecedores').innerHTML=htmlFornecedores();bindFornecedores();}
         if(tab==='config')$('#pagViewConfig').innerHTML=htmlConfig();
     }
@@ -5902,7 +5924,7 @@ const app = (function () {
             card('Validados este mês',validMes.length,money(soma(validMes)),'ok','fa-check'),
             card('Tempo médio de validação',media(vis.filter(p=>p.dataValidacaoAP),p=>businessDays(p.dataSolicitacao,p.dataValidacaoAP)),'solicitação → validação','info','fa-stopwatch'),
             card('Devolvidos',devolv.length,money(soma(devolv)),devolv.length?'danger':'ok','fa-undo-alt')
-        ])+bloco('Indicadores — Tesouraria','fa-university',[
+        ])+'<i data-s="tes"></i>'+bloco('Indicadores — Tesouraria','fa-university',[
             card('Por enviar ao banco',porEnviar.length,money(soma(porEnviar)),'warn','fa-paper-plane'),
             card('A aguardar comprovativo',noBanco.length,money(soma(noBanco)),'info','fa-hourglass-half'),
             card('Enviados ao banco no mês',bancoMes.length,money(soma(bancoMes)),'ok','fa-university'),
@@ -6057,6 +6079,14 @@ const app = (function () {
         </div>`;
         return tabela('Por enviar ao banco','fa-university',porEnviar,'Nada por enviar ao banco',p=>`<button class="pag-btn-tbl process" onclick="event.stopPropagation();app.abrirProcessar('${p.id}')" title="Enviar ao banco"><i class="fas fa-paper-plane"></i></button>`)
              + tabela('Enviados — a aguardar comprovativo do banco','fa-hourglass-half',noBanco,'Nenhum pedido a aguardar comprovativo',p=>`<button class="pag-btn-tbl execute" onclick="event.stopPropagation();app.abrirExecutar('${p.id}')" title="Finalizar com comprovativo"><i class="fas fa-paperclip"></i></button>`);
+    }
+
+    function htmlFinalizados(){
+        const l=pedidosVisiveis().filter(p=>p.status==='executado').sort((a,b)=>(b.dataExecucao||'').localeCompare(a.dataExecucao||''));
+        const tot=l.reduce((s,p)=>s+(p.valorProcessado||p.valorPedido||0),0);
+        const lk=a=>a?`<a class="pag-file-link" href="${a.webUrl||a.dataUrl}" target="_blank" onclick="event.stopPropagation()">📎</a>`:'—';
+        if(!l.length)return `<div class="pag-card"><div class="pag-empty"><i class="fas fa-inbox"></i><h4>Sem pedidos finalizados</h4></div></div>`;
+        return `<div class="pag-card"><div class="pag-card-header"><div class="pag-card-title"><i class="fas fa-check-double"></i> Finalizados (${l.length}) · ${money(tot)}</div></div><div class="pag-table-wrap"><table class="pag-table"><thead><tr><th>ID</th><th>Fornecedor</th><th class="num">Valor pago</th><th>Envio ao banco</th><th>Finalizado</th><th>Comp. envio</th><th>Comp. pagamento</th></tr></thead><tbody>${l.map(p=>`<tr onclick="app.detalhes('${p.id}')"><td><strong>${esc(p.codigo)}</strong></td><td>${esc(p.fornecedorNome)}</td><td class="num">${money(p.valorProcessado||p.valorPedido)}</td><td class="nowrap">${fmtDate(p.dataProcessamento)}</td><td class="nowrap">${fmtDate(p.dataExecucao)}</td><td>${lk(p.anexoEnvio)}</td><td>${lk(p.anexo)}</td></tr>`).join('')}</tbody></table></div></div>`;
     }
 
     function htmlFornecedores(){
@@ -6271,14 +6301,15 @@ const app = (function () {
                     <input type="number" step="0.01" min="0" id="pagProcValor" value="${p.valorPedido}" class="pag-form-control">
                 </div>
             </div>
+            <div class="pag-form-group"><label>Comprovativo de envio ao banco *</label><input type="file" id="pagProcFile" accept=".pdf,.png,.jpg,.jpeg,.xlsx,.csv,.txt" class="pag-form-control"></div>
             <div class="pag-form-group"><label>Observações</label><input type="text" id="pagProcObs" placeholder="Ex.: nº de lote" class="pag-form-control"></div>
-            <p style="font-size:12px;color:#7a8a82;">O comprovativo do banco é anexado depois, ao finalizar.</p>
+            <p style="font-size:12px;color:#7a8a82;">O comprovativo de pagamento do banco anexa-se depois, ao finalizar.</p>
         `,`
             <button class="pag-btn pag-btn-outline" onclick="app.fecharModal()">Cancelar</button>
             <button class="pag-btn pag-btn-primary" onclick="app.confirmarProcessar('${id}')"><i class="fas fa-paper-plane"></i> Enviar ao banco</button>
         `);
     }
-    function confirmarProcessar(id){
+    async function confirmarProcessar(id){
         const p=state.pedidos.find(x=>x.id===id); if(!p)return;
         if(!isTes())return toast('Só a Tesouraria pode enviar ao banco.','error');
         if(p.status!=='processamento')return toast('Este pedido não está na Tesouraria.','warn');
@@ -6288,6 +6319,7 @@ const app = (function () {
         if(!data)return toast('Indica a data.','error');
         if(data<p.dataSolicitacao)return toast('Data anterior à solicitação.','error');
         if(!(valor>0))return toast('Valor inválido.','error');
+        const _f=$('#pagProcFile').files[0];if(!_f)return toast('Anexa o comprovativo de envio ao banco.','error');const _a=await fileToBase64(_f);if(!_a)return;p.anexoEnvio=_a;
         p.status='processado';
         p.dataProcessamento=data;
         p.valorProcessado=valor;
@@ -6478,6 +6510,7 @@ const app = (function () {
                 <div><strong>Enviado ao banco por:</strong> ${esc(p.processadoPor||'—')}</div>
                 <div><strong>Data finalização:</strong> ${fmtDate(p.dataExecucao)}</div>
                 <div style="grid-column:1/-1;"><strong>Comprovativo:</strong> ${p.anexo?`<a class="pag-file-link" href="${p.anexo.webUrl||p.anexo.dataUrl}" download="${esc(p.anexo.nome)}" target="_blank">📎 ${esc(p.anexo.nome)}</a>`:'—'}</div>
+                <div style="grid-column:1/-1;"><strong>Comprovativo de envio ao banco:</strong> ${p.anexoEnvio?`<a class="pag-file-link" href="${p.anexoEnvio.webUrl||p.anexoEnvio.dataUrl}" download="${esc(p.anexoEnvio.nome)}" target="_blank">📎 ${esc(p.anexoEnvio.nome)}</a>`:'—'}</div>
                 <div><strong>Tempo → banco:</strong> ${dBank!==null?dBank+' dias úteis':'—'}</div>
                 <div><strong>Tempo → finalização:</strong> ${dExec!==null?dExec+' dias úteis':'—'}</div>
             </div>
@@ -6779,7 +6812,7 @@ async function sincronizarSP(){
     syncBusy=true;
     try{
         const g=await gbase();
-        for(const p of state.pedidos){if(p.anexo&&p.anexo.dataUrl)await ficheiroParaSP(g,p);await gravarItem(g,p.id,JSON.stringify(p),p.status);}
+        for(const p of state.pedidos){if(p.anexoEnvio&&p.anexoEnvio.dataUrl){const _t=p.anexo;p.anexo=p.anexoEnvio;await ficheiroParaSP(g,p);p.anexoEnvio=p.anexo;p.anexo=_t;}if(p.anexo&&p.anexo.dataUrl)await ficheiroParaSP(g,p);await gravarItem(g,p.id,JSON.stringify(p),p.status);}
         await gravarItem(g,'__config__',JSON.stringify(state.config),'config');
         const novos=state.fornecedores.filter(f=>!fornSP[f.codigo]);
         for(let i=0;i<novos.length;i+=20){
@@ -7081,7 +7114,7 @@ async function removerAcesso(email){
 </script>
 <script>
 /*KERO-PATCH-V2*/
-const PAG_ACESSO_TOTAL=['marcio.carlos@accordgrouplda.com','erikson.madureira@accordgrouplda.com'];
+const PAG_ACESSO_TOTAL=['marcio.carlos@accordgrouplda.com','dircg@accordgrouplda.com','paulo.silva@accordgrouplda.com'];
 let ACESSOS_ESTADO='';
 
 function esconderCardsModulos(){const g=document.querySelector('.module-grid');if(g)g.style.visibility='hidden';}
@@ -7118,7 +7151,7 @@ function podeAcederModulo(mod){
     if(!usuarioAtual)return false;
     if(usuarioAtual.perfil==='Administrador')return true;
     const em=String(usuarioAtual.email).toLowerCase().trim();
-    if(mod==='pagamentos'&&PAG_ACESSO_TOTAL.includes(em))return true;
+    if(PAG_ACESSO_TOTAL.includes(em))return true;
     const a=ACESSOS[em];
     if(a)return a.modulos.includes(mod);
     if(ACESSOS['*restrito*'])return false;
