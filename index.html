@@ -2126,14 +2126,14 @@ body.dark-mode .acesso-row{background:#38385a}
 
         const perfisManuais = {
             'marcio.carlos@accordgrouplda.com': 'Administrador',
-            'mario.arao@accordgrouplda.com', 'DIRRH@accordgrouplda.com': 'RH',
+            'mario.arao@accordgrouplda.com': 'RH',
             'paulo.silva@accordgrouplda.com': 'Director Geral',
             'erikson.madureira@accordgrouplda.com': 'Controlo de Gestão',
             'aleixo.francisco@accordgrouplda.com': 'Recrutador',
             'luzia.cauica@accordgrouplda.com': 'Recrutador',
         };
 
-        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com','DIRRH@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
         const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
@@ -2424,7 +2424,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 carregarUtilizadores();
             } else if (mod === 'avaliacao') {
                 const email = usuarioAtual.email; const perfil = usuarioAtual.perfil;
-                const permitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'DIRRH@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+                const permitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
                 if (perfil === 'Administrador' || permitidos.includes(email)) {
                     document.getElementById('avaliacaoAcessoNegado').style.display = 'none';
                     document.getElementById('avaliacaoConteudo').style.display = 'block';
@@ -4438,7 +4438,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         // ============================================================
         const eanApp = (function() {
             const LISTA_EAN = 'EANPRODUTOS';
-            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'dircg@accordgrouplda.com'];
+            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
             const MAPA_LOJAS = { "TALATONA": "Kero Loja Talatona", "KILAMBA": "Kero Loja Kilamba", "MORRO BENTO": "Kero Loja Morro Bento", "NOVA VIDA": "Kero Loja Nova Vida", "LUBANGO": "Kero Loja Lubango", "HUAMBO": "Kero Loja Huambo", "LOBITO": "Kero Loja Lobito", "BENGUELA": "Kero Loja Benguela", "VIANA": "Kero Loja Viana", "GIKA": "Kero Loja Gika", "MARTIRES": "Kero Loja Mártires", "COMB.": "Kero Loja Combatentes", "CACUACO": "Kero Loja Cacuaco", "CD ZEE": "Armazém ZEE", "SONIT": "Armazém SONIT" };
             const LOJAS_KERO = Object.values(MAPA_LOJAS);
             const CONCORRENTES = ["Maxi", "Candando", "Shoprite", "Angomart"];
