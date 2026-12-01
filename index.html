@@ -2126,22 +2126,23 @@ body.dark-mode .acesso-row{background:#38385a}
 
         const perfisManuais = {
             'marcio.carlos@accordgrouplda.com': 'Administrador',
-            'mario.arao@accordgrouplda.com': 'RH',
+            'Mario.Arao@accordgrouplda.com': 'RH',
+            'DIRRH@accordgrouplda.com': 'RH',
             'paulo.silva@accordgrouplda.com': 'Director Geral',
             'erikson.madureira@accordgrouplda.com': 'Controlo de Gestão',
             'aleixo.francisco@accordgrouplda.com': 'Recrutador',
             'luzia.cauica@accordgrouplda.com': 'Recrutador',
         };
 
-        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
         const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
-        const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
+        const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
         const PERFIS_QUE_APROVAM = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
         const PERFIS_QUE_PODEM_CRIAR = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador', 'Colaborador'];
 
         const emailsAprovadores = {
-            'RH': 'mario.arao@accordgrouplda.com', 
+            'RH': 'Mario.Arao@accordgrouplda.com', 
             'Controlo de Gestão': 'erikson.madureira@accordgrouplda.com',
             'Director Geral': 'paulo.silva@accordgrouplda.com',
             'Administrador': 'marcio.carlos@accordgrouplda.com',
@@ -2424,7 +2425,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 carregarUtilizadores();
             } else if (mod === 'avaliacao') {
                 const email = usuarioAtual.email; const perfil = usuarioAtual.perfil;
-                const permitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+                const permitidos = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
                 if (perfil === 'Administrador' || permitidos.includes(email)) {
                     document.getElementById('avaliacaoAcessoNegado').style.display = 'none';
                     document.getElementById('avaliacaoConteudo').style.display = 'block';
@@ -2759,7 +2760,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         }
         function podeVerBotaoSharePoint() {
             if (!usuarioAtual) return false;
-            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
+            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
             const perfisPermitidos = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
             return (perfisPermitidos.includes(usuarioAtual.perfil) || emailsPermitidos.includes(usuarioAtual.email));
         }
