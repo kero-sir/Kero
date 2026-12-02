@@ -1713,6 +1713,7 @@ body.dark-mode .acesso-row{background:#38385a}
             <div class="pag-nav-item" data-tab="fin" id="pagTabFin"><i class="fas fa-check-double"></i> Finalizados <span class="pag-nav-count" id="pagCountFin">0</span></div>
             <div class="pag-nav-item" data-tab="fornecedores"><i class="fas fa-truck"></i> Fornecedores</div>
             <div class="pag-nav-item" data-tab="config"><i class="fas fa-cog"></i> Configurações</div>
+            <div class="pag-nav-filter" style="order:999;margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 8px;white-space:nowrap;"><i class="fas fa-filter" style="color:var(--primary);"></i><select id="pagFiltroArea" class="pag-form-control" style="width:auto;padding:6px 10px;" title="Filtrar por área"></select></div>
         </nav>
 
         <div id="pagViewDashboard" class="pag-view"></div>
@@ -2129,21 +2130,21 @@ body.dark-mode .acesso-row{background:#38385a}
             'mario.arao@accordgrouplda.com': 'RH',
             'dirrh@accordgrouplda.com': 'RH',
             'paulo.silva@accordgrouplda.com': 'Director Geral',
-            'dircg@accordgrouplda.com': 'Controlo de Gestão',
+            'erikson.madureira@accordgrouplda.com': 'Controlo de Gestão',
             'aleixo.francisco@accordgrouplda.com': 'Recrutador',
             'luzia.cauica@accordgrouplda.com': 'Recrutador',
         };
 
-        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'dirrh@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
-        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'dircg@accordgrouplda.com'];
-        const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'dircg@accordgrouplda.com'];
+        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'dirrh@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
+        const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
         const PERFIS_QUE_APROVAM = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
         const PERFIS_QUE_PODEM_CRIAR = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador', 'Colaborador'];
 
         const emailsAprovadores = {
             'RH': 'mario.arao@accordgrouplda.com', 
-            'Controlo de Gestão': 'dircg@accordgrouplda.com',
+            'Controlo de Gestão': 'erikson.madureira@accordgrouplda.com',
             'Director Geral': 'paulo.silva@accordgrouplda.com',
             'Administrador': 'marcio.carlos@accordgrouplda.com',
             'Recrutador': 'aleixo.francisco@accordgrouplda.com'
@@ -2760,7 +2761,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         }
         function podeVerBotaoSharePoint() {
             if (!usuarioAtual) return false;
-            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
+            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
             const perfisPermitidos = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
             return (perfisPermitidos.includes(usuarioAtual.perfil) || emailsPermitidos.includes(usuarioAtual.email));
         }
@@ -4439,7 +4440,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         // ============================================================
         const eanApp = (function() {
             const LISTA_EAN = 'EANPRODUTOS';
-            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
+            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
             const MAPA_LOJAS = { "TALATONA": "Kero Loja Talatona", "KILAMBA": "Kero Loja Kilamba", "MORRO BENTO": "Kero Loja Morro Bento", "NOVA VIDA": "Kero Loja Nova Vida", "LUBANGO": "Kero Loja Lubango", "HUAMBO": "Kero Loja Huambo", "LOBITO": "Kero Loja Lobito", "BENGUELA": "Kero Loja Benguela", "VIANA": "Kero Loja Viana", "GIKA": "Kero Loja Gika", "MARTIRES": "Kero Loja Mártires", "COMB.": "Kero Loja Combatentes", "CACUACO": "Kero Loja Cacuaco", "CD ZEE": "Armazém ZEE", "SONIT": "Armazém SONIT" };
             const LOJAS_KERO = Object.values(MAPA_LOJAS);
             const CONCORRENTES = ["Maxi", "Candando", "Shoprite", "Angomart"];
@@ -5609,7 +5610,7 @@ const app = (function () {
     const POR_PAGINA = 12;
 
     let state=null, usuarioAtual=null, subTabAtiva='dashboard';
-    let filtros={q:'',status:'all'}, pagina=1;
+    let filtros={q:'',status:'all'}, pagina=1, filtroArea='all';
 
     const $=(s,r=document)=>r.querySelector(s);
     const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
@@ -5679,7 +5680,7 @@ const app = (function () {
 
     function podeVerPedido(p){if(podeVerTudo())return true;return p.solicitadoPorEmail===myEmail();}
     function podeEditarProprio(p){if(isAdmin())return true;return p.solicitadoPorEmail===myEmail();}
-    function pedidosVisiveis(){return state.pedidos.filter(podeVerPedido);}
+    function pedidosVisiveis(){return state.pedidos.filter(p=>podeVerPedido(p)&&(filtroArea==='all'||p.dc===filtroArea));}
 
     function defaultState(){
         return {pedidos:[],fornecedores:[],config:{sla:{processamento:2,execucao:1}},counters:{pedido:1}};
@@ -6752,10 +6753,16 @@ const app = (function () {
         if(ok){renderAtual();atualizarContadores();toast('Sincronizado com o SharePoint.','success');}
     }
 
+    function prepararFiltroArea(){
+        const s=$('#pagFiltroArea'); if(!s)return;
+        s.innerHTML='<option value="all">Todas as áreas</option>'+DC_SUGESTOES.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+        s.value=filtroArea;
+        if(!s._bound){s._bound=true;s.addEventListener('change',e=>{filtroArea=e.target.value;pagina=1;atualizarContadores();renderAtual();});}
+    }
     function iniciarApp(){
         atualizarHeader();
         bindSubnav();
-        mostrarSubTab('dashboard');
+        prepararFiltroArea();mostrarSubTab('dashboard');
         const sel=$('#pagTopUser');
         if(sel&&!sel._bound){sel._bound=true;sel.addEventListener('change',e=>trocarUtilizador(e.target.value));}
         const btnNovo=$('#pagBtnNovo');
@@ -7115,7 +7122,7 @@ async function removerAcesso(email){
 </script>
 <script>
 /*KERO-PATCH-V2*/
-const PAG_ACESSO_TOTAL=['marcio.carlos@accordgrouplda.com','dircg@accordgrouplda.com','paulo.silva@accordgrouplda.com'];
+const PAG_ACESSO_TOTAL=['marcio.carlos@accordgrouplda.com','erikson.madureira@accordgrouplda.com','paulo.silva@accordgrouplda.com'];
 let ACESSOS_ESTADO='';
 
 function esconderCardsModulos(){const g=document.querySelector('.module-grid');if(g)g.style.visibility='hidden';}
