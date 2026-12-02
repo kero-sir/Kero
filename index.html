@@ -5952,7 +5952,7 @@ const app = (function () {
             <div class="pag-table-wrap">
                 <table class="pag-table">
                     <thead><tr>
-                        <th>ID</th><th>Semana</th><th>Fornecedor</th><th class="num">Valor</th>
+                        <th>ID</th><th>Semana</th><th>Fornecedor</th><th>Área</th><th class="num">Valor</th>
                         <th>Estado</th><th>Data</th><th>Tempo → Banco</th><th>Ações</th>
                     </tr></thead>
                     <tbody id="pagTbodyPedidos"></tbody>
@@ -5978,7 +5978,7 @@ const app = (function () {
         const itens=vis.slice((pagina-1)*POR_PAGINA,pagina*POR_PAGINA);
 
         if(!itens.length){
-            tbody.innerHTML=`<tr><td colspan="8"><div class="pag-empty"><i class="fas fa-inbox"></i><h4>Sem pedidos</h4><p>Cria um novo pedido ou ajusta os filtros.</p></div></td></tr>`;
+            tbody.innerHTML=`<tr><td colspan="9"><div class="pag-empty"><i class="fas fa-inbox"></i><h4>Sem pedidos</h4><p>Cria um novo pedido ou ajusta os filtros.</p></div></td></tr>`;
         }else{
             tbody.innerHTML=itens.map(p=>{
                 const dBank=diasAteBanco(p),age=agingDays(p),late=estaForaSLA(p);
@@ -6011,6 +6011,7 @@ const app = (function () {
                     <td><strong>${esc(p.codigo)}</strong></td>
                     <td class="nowrap">${esc(p.semana)}</td>
                     <td><div style="font-weight:600;">${esc(p.fornecedorNome)}</div><div style="font-size:11px;color:#888;">${esc(p.codigoSAP)}</div></td>
+                    <td class="nowrap">${esc(p.dc)||'—'}</td>
                     <td class="num">${money(p.valorPedido)}</td>
                     <td><span class="pag-badge ${STATUS[p.status].cls}">${STATUS[p.status].label}</span></td>
                     <td class="nowrap">${fmtDate(p.dataSolicitacao)}</td>
