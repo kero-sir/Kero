@@ -2126,15 +2126,15 @@ body.dark-mode .acesso-row{background:#38385a}
 
         const perfisManuais = {
             'marcio.carlos@accordgrouplda.com': 'Administrador',
-            'Mario.Arao@accordgrouplda.com': 'RH',
-            'DIRRH@accordgrouplda.com': 'RH',
+            'mario.arao@accordgrouplda.com': 'RH',
+            'dirrh@accordgrouplda.com': 'RH',
             'paulo.silva@accordgrouplda.com': 'Director Geral',
             'erikson.madureira@accordgrouplda.com': 'Controlo de Gestão',
             'aleixo.francisco@accordgrouplda.com': 'Recrutador',
             'luzia.cauica@accordgrouplda.com': 'Recrutador',
         };
 
-        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+        const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'dirrh@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
         const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
@@ -2142,7 +2142,7 @@ body.dark-mode .acesso-row{background:#38385a}
         const PERFIS_QUE_PODEM_CRIAR = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador', 'Colaborador'];
 
         const emailsAprovadores = {
-            'RH': 'Mario.Arao@accordgrouplda.com', 
+            'RH': 'mario.arao@accordgrouplda.com', 
             'Controlo de Gestão': 'erikson.madureira@accordgrouplda.com',
             'Director Geral': 'paulo.silva@accordgrouplda.com',
             'Administrador': 'marcio.carlos@accordgrouplda.com',
@@ -2332,7 +2332,7 @@ body.dark-mode .acesso-row{background:#38385a}
                 account = response.account;
                 const userInfo = await getUserInfo();
                 const email = (userInfo.mail || userInfo.userPrincipalName).toLowerCase();
-                let perfil = perfisManuais[email] || 'Colaborador';
+                let perfil = (Object.entries(perfisManuais).find(([k]) => k.toLowerCase() === email) || [0, 'Colaborador'])[1];
                 usuarioAtual = { id: userInfo.id, nome: userInfo.displayName, email: email, perfil: perfil };
                 localStorage.setItem('keroSessao', JSON.stringify({ usuarioId: usuarioAtual.id, perfil: usuarioAtual.perfil, email: usuarioAtual.email, nome: usuarioAtual.nome, expira: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }));
                 document.getElementById('loginScreen').style.display = 'none';
@@ -2341,7 +2341,7 @@ body.dark-mode .acesso-row{background:#38385a}
             } catch (error) { document.getElementById('loginErrorMessage').textContent = error.message; document.getElementById('loginError').style.display = 'block'; } finally { hideLoading(); }
         }
         function mostrarTelaSelecaoModulos() {
-    esconderCardsModulos(); carregarAcessosModulos().then(aplicarAcessosCards, aplicarAcessosCards);
+    esconderCardsModulos(); carregarAcessosModulos().then(aplicarAcessosCards, aplicarAcessosCards).then(() => { if (podeAcederModulo('ean')) setTimeout(() => { try { eanApp.precarregar(); } catch (e) {} }, 1000); });
             document.getElementById('moduleUserName').textContent = usuarioAtual.nome;
             atualizarAvatar({ displayName: usuarioAtual.nome }, 'moduleUserAvatar');
             document.getElementById('moduleSelectionScreen').style.display = 'flex';
@@ -2362,7 +2362,7 @@ body.dark-mode .acesso-row{background:#38385a}
                         const accounts = msalInstance.getAllAccounts();
                         if (accounts.length > 0) {
                             account = accounts[0];
-                            usuarioAtual = { id: dados.usuarioId, nome: dados.nome, email: dados.email, perfil: dados.perfil };
+                            usuarioAtual = { id: dados.usuarioId, nome: dados.nome, email: dados.email, perfil: (Object.entries(perfisManuais).find(([k]) => k.toLowerCase() === String(dados.email).toLowerCase()) || [0, dados.perfil])[1] };
                             document.getElementById('loginScreen').style.display = 'none';
                             mostrarTelaSelecaoModulos();
                             return;
@@ -2425,7 +2425,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 carregarUtilizadores();
             } else if (mod === 'avaliacao') {
                 const email = usuarioAtual.email; const perfil = usuarioAtual.perfil;
-                const permitidos = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
+                const permitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
                 if (perfil === 'Administrador' || permitidos.includes(email)) {
                     document.getElementById('avaliacaoAcessoNegado').style.display = 'none';
                     document.getElementById('avaliacaoConteudo').style.display = 'block';
@@ -2760,7 +2760,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         }
         function podeVerBotaoSharePoint() {
             if (!usuarioAtual) return false;
-            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
+            const emailsPermitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'aleixo.francisco@accordgrouplda.com'];
             const perfisPermitidos = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
             return (perfisPermitidos.includes(usuarioAtual.perfil) || emailsPermitidos.includes(usuarioAtual.email));
         }
@@ -5532,7 +5532,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 if (f) f.onchange = function () { if (this.files.length) importarConcorrentes(this.files[0]); this.value = ''; };
             }
 
-            return { inicializar, buscarProduto, limparPesquisa, renderizarTodosProdutos, exportarDados, publicarProdutosNoSharePoint, carregarProdutosDoSharePoint, importarExcel, adicionarProduto, guardarPrecosConcorrentes, toggleEdicaoPrecos, guardarPrecosKero, abrirCamera, fecharCamera, capturarEscanear, processarImagem, diagnosticar, detectarEstruturaLista };
+            return { precarregar: async function () { try { if (!produtos.length) carregarLocal(); await carregarProdutosDoSharePoint(); } catch (e) { console.warn('[EAN] pré-carga falhou:', e); } }, inicializar, buscarProduto, limparPesquisa, renderizarTodosProdutos, exportarDados, publicarProdutosNoSharePoint, carregarProdutosDoSharePoint, importarExcel, adicionarProduto, guardarPrecosConcorrentes, toggleEdicaoPrecos, guardarPrecosKero, abrirCamera, fecharCamera, capturarEscanear, processarImagem, diagnosticar, detectarEstruturaLista };
         })();
 
         // ============================================================
