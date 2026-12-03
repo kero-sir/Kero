@@ -3545,8 +3545,8 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const token = await getSharePointToken(), siteId = await getSiteId();
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaAvaliacoes}/items?expand=fields`;
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (response.ok) { const data = await response.json(); if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
-                    try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) { const local = JSON.parse(localData); local.forEach(l => { if (!avaliacoesSalvas.some(a => a.colaborador.id === l.colaborador.id)) avaliacoesSalvas.push(l); }); } } catch (e) {}
+                    if (response.ok) { const data = await response.json(); avaliacoesSalvas = []; if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
+                    try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) { const local = JSON.parse(localData); /* o SharePoint é a fonte de verdade */ } } catch (e) {}
                 } catch (error) {
                     try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) avaliacoesSalvas = JSON.parse(localData); } catch (e) {}
                 }
@@ -3693,6 +3693,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
                     if (response.ok) {
                         const data = await response.json();
+                        if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (data.value && data.value.length > 0) {
                             const sharepointReqs = data.value.map(item => {
                                 const f = item.fields;
@@ -3702,7 +3703,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                                 try { notaDespesa = JSON.parse(f.NotaDespesa || 'null'); } catch (e) {}
                                 return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: f.Typo || '', equipamento: f.Equipamento || '', local: f.Local || '', prioridade: f.Prioridade || 'media', descricao: f.Descricao || '', status: f.Status || 'pendente', data: f.DataCriacao || new Date().toISOString(), solicitante: f.Solicitante || '', email: f.SolicitanteEmail || '', anexos, historico, notaDespesa, valorTotal: f.ValorTotal || 0, diagnostico: f.Diagnostico || '', opcaoResolucao: f.OpcaoResolucao || '', origemRecurso: f.OrigemRecurso || '', detalhesTransferencia: f.DetalhesTransferencia || '', valorTransferencia: f.ValorTransferencia || 0, detalhesConsumo: f.DetalhesConsumo || '', valorConsumo: f.ValorConsumo || 0, fornecedor: f.Fornecedor || '', descricaoCompra: f.DescricaoCompra || '', valorCompra: f.ValorCompra || 0, relatorioExecucao: f.RelatorioExecucao || '', dataExecucao: f.DataExecucao || null, tecnicoResponsavel: f.TecnicoResponsavel || '', dataConclusao: f.DataConclusao || null, parecerCG: f.ParecerCG || '', parecerDiretor: f.ParecerDiretor || '', dataPagamento: f.DataPagamento || null, comprovativo: f.Comprovativo || '' };
                             });
-                            for (const spReq of sharepointReqs) { const idx = reqs.findIndex(r => r.id === spReq.id); if (idx >= 0) reqs[idx] = { ...reqs[idx], ...spReq }; else reqs.push(spReq); }
+                            reqs = [...sharepointReqs];
                             const maxId = reqs.reduce((max, r) => { const num = parseInt(r.id); return isNaN(num) ? max : Math.max(max, num); }, 0);
                             if (maxId >= nextIdM) nextIdM = maxId + 1;
                             salvarM();
@@ -4089,9 +4090,10 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const resp = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
                     if (resp.ok) {
                         const data = await resp.json();
+                    if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                         if (data.value && data.value.length > 0) {
                             const spReqs = data.value.map(item => { const f = item.fields; let hist = []; try { hist = JSON.parse(f.Historico || '[]'); } catch (e) {} return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: f.Typo || '', colaborador: f.Colaborador || '', funcaoAtual: f.FuncaoAtual || '', novaFuncao: f.NovaFuncao || '', areaAtual: f.AreaAtual || '', novaArea: f.NovaArea || '', salarioAtual: f.SalarioAtual || 0, novoSalario: f.NovoSalario || 0, justificativa: f.Justificativa || '', status: f.Status || 'em_validacao_rh', dataCriacao: f.DataCriacao || new Date().toISOString(), criadoPor: f.CriadoPor || '', criadoPorEmail: f.CriadoPorEmail || '', direcao: f.Direcao || '', historicoComentarios: hist }; });
-                            for (const sp of spReqs) { const idx = reqs.findIndex(r => r.id === sp.id || (r.codigo && r.codigo === sp.codigo)); if (idx >= 0) reqs[idx] = { ...reqs[idx], ...sp }; else reqs.push(sp); }
+                            reqs = [...spReqs];
                             const _k1 = new Set(), _k2 = new Set();
                             reqs = reqs.filter(r => {
                                 const a = r.codigo || r.id;
@@ -4757,7 +4759,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                         const badge = document.getElementById('totalProdutosBadge'); if (badge) badge.textContent = `A carregar… ${allItems.length}`;
                         url = data['@odata.nextLink'] || null;
                     }
-                    if (allItems.length === 0) return false;
+                    if (allItems.length === 0) { produtos = []; _concDados = { cols: CONCORRENTES.slice(), d: {} }; guardarLocal(); atualizarBadgeTotal(); return true; }
                     const carregados = [];
                     _eanItemIdCache = {};
                     _hashSP = {};
@@ -5428,7 +5430,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (!mp) {
                         notificar('ℹ️ O ficheiro rápido ainda não existe: a ler a lista antiga. Importa o Excel mestre para o criar.', 'info');
                         const ok = await carregarProdutosDaListaAntiga();
-                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; }
+                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; }
                         aplicarConcorrentes(); guardarLocal();
                         return ok;
                     }
@@ -5438,7 +5440,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (cache && cache.p && cache.v && cache.v.p === mp.versao) linhas = cache.p;
                     else { const j = await baixarSP(mp); linhas = j.p || []; }
                     produtos = linhas.map(expandirProduto);
-                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); }
+                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; }
                     _versoes = { p: mp.versao, c: mc ? mc.versao : '' };
                     aplicarConcorrentes(); guardarLocal(); atualizarBadgeTotal(); renderizarHistorico();
                     if (produtoAtual) { const p = produtos.find(x => x.ean === produtoAtual.ean); if (p) renderizarProduto(p); }
