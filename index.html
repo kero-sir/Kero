@@ -2332,8 +2332,7 @@ body.dark-mode .acesso-row{background:#38385a}
                 const response = await msalInstance.loginPopup(loginRequest);
                 account = response.account;
                 const userInfo = await getUserInfo();
-                let email = (userInfo.mail || userInfo.userPrincipalName).toLowerCase();
-                { const _c = Object.keys(perfisManuais).find(k => k.toLowerCase().split('@')[0] === email.split('@')[0]); if (_c) email = _c.toLowerCase(); }
+                const email = (userInfo.mail || userInfo.userPrincipalName).toLowerCase();
                 let perfil = (Object.entries(perfisManuais).find(([k]) => k.toLowerCase() === email) || [0, 'Colaborador'])[1];
                 usuarioAtual = { id: userInfo.id, nome: userInfo.displayName, email: email, perfil: perfil };
                 localStorage.setItem('keroSessao', JSON.stringify({ usuarioId: usuarioAtual.id, perfil: usuarioAtual.perfil, email: usuarioAtual.email, nome: usuarioAtual.nome, expira: new Date(Date.now() + 8 * 60 * 60 * 1000).toISOString() }));
@@ -2344,7 +2343,7 @@ body.dark-mode .acesso-row{background:#38385a}
         }
         function mostrarTelaSelecaoModulos() {
     esconderCardsModulos(); carregarAcessosModulos().then(aplicarAcessosCards, aplicarAcessosCards).then(() => { if (podeAcederModulo('ean')) setTimeout(() => { try { eanApp.precarregar(); } catch (e) {} }, 1000); });
-            document.getElementById('moduleUserName').textContent = usuarioAtual.nome + ' (' + usuarioAtual.perfil + ' · ' + usuarioAtual.email + ')';
+            document.getElementById('moduleUserName').textContent = usuarioAtual.nome;
             atualizarAvatar({ displayName: usuarioAtual.nome }, 'moduleUserAvatar');
             document.getElementById('moduleSelectionScreen').style.display = 'flex';
             document.getElementById('mainSystem').style.display = 'none';
@@ -2428,7 +2427,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             } else if (mod === 'avaliacao') {
                 const email = usuarioAtual.email; const perfil = usuarioAtual.perfil;
                 const permitidos = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
-                if (perfil === 'Administrador' || permitidos.map(x => x.toLowerCase()).includes(String(email).toLowerCase())) {
+                if (perfil === 'Administrador' || permitidos.includes(email)) {
                     document.getElementById('avaliacaoAcessoNegado').style.display = 'none';
                     document.getElementById('avaliacaoConteudo').style.display = 'block';
                     document.getElementById('avaliacaoSection').style.display = 'block';
@@ -3546,7 +3545,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const token = await getSharePointToken(), siteId = await getSiteId();
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaAvaliacoes}/items?expand=fields`;
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (response.ok) { const data = await response.json(); avaliacoesSalvas = []; avaliacoesSalvas = []; if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
+                    if (response.ok) { const data = await response.json(); avaliacoesSalvas = []; if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
                     try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) { const local = JSON.parse(localData); /* o SharePoint é a fonte de verdade */ } } catch (e) {}
                 } catch (error) {
                     try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) avaliacoesSalvas = JSON.parse(localData); } catch (e) {}
@@ -3692,10 +3691,8 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const siteId = await getSiteId();
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items?expand=fields&$top=500`;
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (!response.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Manutenção (erro ' + response.status + '). Peça acesso ao site SIR.', 'error');
                     if (response.ok) {
                         const data = await response.json();
-                        if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (data.value && data.value.length > 0) {
                             const sharepointReqs = data.value.map(item => {
@@ -3713,7 +3710,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                             mostrarNotificacao(`✅ ${sharepointReqs.length} requisições de manutenção carregadas do SharePoint.`, 'success');
                         }
                     }
-                } catch (error) { console.error('❌ Erro ao carregar requisições de manutenção do SharePoint:', error); mostrarNotificacao('⚠️ Não foi possível ler a Manutenção no SharePoint: ' + (error.message || error), 'error'); }
+                } catch (error) { console.error('❌ Erro ao carregar requisições de manutenção do SharePoint:', error); }
             }
             function carregarStock() {
                 stockData = [
@@ -4091,10 +4088,8 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const token = await getSharePointToken(), siteId = await getSiteId();
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_LIST}/items?expand=fields&$top=500`;
                     const resp = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (!resp.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Mobilidade (erro ' + resp.status + '). Peça acesso ao site SIR.', 'error');
                     if (resp.ok) {
                         const data = await resp.json();
-                    if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                     if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                         if (data.value && data.value.length > 0) {
                             const spReqs = data.value.map(item => { const f = item.fields; let hist = []; try { hist = JSON.parse(f.Historico || '[]'); } catch (e) {} return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: f.Typo || '', colaborador: f.Colaborador || '', funcaoAtual: f.FuncaoAtual || '', novaFuncao: f.NovaFuncao || '', areaAtual: f.AreaAtual || '', novaArea: f.NovaArea || '', salarioAtual: f.SalarioAtual || 0, novoSalario: f.NovoSalario || 0, justificativa: f.Justificativa || '', status: f.Status || 'em_validacao_rh', dataCriacao: f.DataCriacao || new Date().toISOString(), criadoPor: f.CriadoPor || '', criadoPorEmail: f.CriadoPorEmail || '', direcao: f.Direcao || '', historicoComentarios: hist }; });
@@ -4110,10 +4105,10 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                             mostrarNotificacao(`✅ ${spReqs.length} requisições de mobilidade carregadas.`, 'success');
                         }
                     }
-                } catch (e) { console.error('Erro ao carregar do SharePoint:', e); mostrarNotificacao('⚠️ Não foi possível ler a Mobilidade no SharePoint: ' + (e.message || e), 'error'); }
+                } catch (e) { console.error('Erro ao carregar do SharePoint:', e); }
                 filtrarRequisicoes(); atualizarKPIs(); carregarDashboardTempos(); carregarDashboardStatus(); renderizarRequisicoes(); renderizarAprovacoes();
             }
-            function podeVerTodas() { if (!usuarioAtual) return false; if (usuarioAtual.perfil === 'Administrador') return true; if ([...EMAILS_ACESSO_TOTAL_MOB, 'dirrh@accordgrouplda.com'].map(e => e.toLowerCase()).includes(String(usuarioAtual.email).toLowerCase())) return true; return false; }
+            function podeVerTodas() { if (!usuarioAtual) return false; if (usuarioAtual.perfil === 'Administrador') return true; if (EMAILS_ACESSO_TOTAL_MOB.includes(usuarioAtual.email)) return true; return false; }
             function filtrarRequisicoes() {
                 let lista = [...reqs];
                 if (!podeVerTodas()) lista = lista.filter(r => r.criadoPorEmail === usuarioAtual.email);
@@ -5435,7 +5430,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (!mp) {
                         notificar('ℹ️ O ficheiro rápido ainda não existe: a ler a lista antiga. Importa o Excel mestre para o criar.', 'info');
                         const ok = await carregarProdutosDaListaAntiga();
-                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; }
+                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; }
                         aplicarConcorrentes(); guardarLocal();
                         return ok;
                     }
@@ -5445,7 +5440,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (cache && cache.p && cache.v && cache.v.p === mp.versao) linhas = cache.p;
                     else { const j = await baixarSP(mp); linhas = j.p || []; }
                     produtos = linhas.map(expandirProduto);
-                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; }
+                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; }
                     _versoes = { p: mp.versao, c: mc ? mc.versao : '' };
                     aplicarConcorrentes(); guardarLocal(); atualizarBadgeTotal(); renderizarHistorico();
                     if (produtoAtual) { const p = produtos.find(x => x.ean === produtoAtual.ean); if (p) renderizarProduto(p); }
@@ -7075,7 +7070,7 @@ function editarAcesso(e){
 }
 
 async function guardarAcessoForm(){
-    if(!souGestorAcessos()){mostrarNotificacao('Apenas o Administrador pode gerir acessos.','error');return;}
+    if(usuarioAtual?.perfil!=='Administrador'){mostrarNotificacao('Apenas o Administrador pode gerir acessos.','error');return;}
     const email=document.getElementById('acessoEmail').value.trim().toLowerCase();
     const modulos=[...document.querySelectorAll('#acessoChecks input:checked')].map(i=>i.value);
     const papel=document.getElementById('acessoPapel').value;
@@ -7099,7 +7094,7 @@ const PERFIS_RAPIDOS={
     diretor:{nome:'Direção — só Pagamentos (consulta tudo)',modulos:['pagamentos'],papel:'viewer'}
 };
 async function aplicarPerfilLote(){
-    if(!souGestorAcessos()){mostrarNotificacao('Apenas o Administrador pode gerir acessos.','error');return;}
+    if(usuarioAtual?.perfil!=='Administrador'){mostrarNotificacao('Apenas o Administrador pode gerir acessos.','error');return;}
     const p=PERFIS_RAPIDOS[document.getElementById('perfilRapido').value];
     const emails=[...new Set(document.getElementById('acessoLote').value.split(/[\s,;]+/).map(s=>s.trim().toLowerCase()).filter(s=>s.includes('@')))];
     if(!emails.length){mostrarNotificacao('Cola pelo menos um email.','error');return;}
@@ -7110,7 +7105,7 @@ async function aplicarPerfilLote(){
     mostrarNotificacao(falhas?`⚠️ ${emails.length} aplicados, ${falhas} só neste posto (verifica a lista AcessosModulos).`:`✅ Perfil aplicado a ${emails.length} pessoa(s).`,falhas?'warning':'success');
 }
 async function alternarRestrito(chk){
-    if(!souGestorAcessos()){chk.checked=!chk.checked;return;}
+    if(usuarioAtual?.perfil!=='Administrador'){chk.checked=!chk.checked;return;}
     if(chk.checked&&!confirm('Ligar o bloqueio? Quem NÃO estiver na lista deixa de ver qualquer módulo (incluindo Recrutamento). Confirma que já registaste todos os utilizadores.')){chk.checked=false;return;}
     showLoading();let ok;
     if(chk.checked){ok=await gravarAcessoSP('*restrito*',['1'],'viewer',false);ACESSOS['*restrito*']={modulos:['1'],papel:'viewer'};}
@@ -7119,7 +7114,7 @@ async function alternarRestrito(chk){
     mostrarNotificacao(ok?'Definição guardada.':'Guardado só neste posto (erro no SharePoint).',ok?'success':'warning');
 }
 async function removerAcesso(email){
-    if(!souGestorAcessos())return;
+    if(usuarioAtual?.perfil!=='Administrador')return;
     if(!confirm(`Remover as restrições de ${email}? Passa a ter o acesso habitual.`))return;
     showLoading();
     const ok=await gravarAcessoSP(email,[],'viewer',true);
@@ -7163,11 +7158,8 @@ async function carregarAcessosModulos(){
     }catch(e){console.warn('[Acessos] erro:',e);ACESSOS_ESTADO='erro';return false;}
 }
 
-const GESTOR_ACESSOS='marcio.carlos@accordgrouplda.com';
-function souGestorAcessos(){return !!usuarioAtual&&String(usuarioAtual.email).toLowerCase().trim()===GESTOR_ACESSOS;}
 function podeAcederModulo(mod){
     if(!usuarioAtual)return false;
-    if(mod==='acessos')return souGestorAcessos();
     if(usuarioAtual.perfil==='Administrador')return true;
     const em=String(usuarioAtual.email).toLowerCase().trim();
     if(PAG_ACESSO_TOTAL.includes(em))return true;
