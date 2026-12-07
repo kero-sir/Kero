@@ -3546,7 +3546,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const token = await getSharePointToken(), siteId = await getSiteId();
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaAvaliacoes}/items?expand=fields`;
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (response.ok) { const data = await response.json(); avaliacoesSalvas = []; avaliacoesSalvas = []; if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
+                    if (response.ok) { const data = await response.json(); avaliacoesSalvas = []; avaliacoesSalvas = []; avaliacoesSalvas = []; if (data.value && data.value.length > 0) { avaliacoesSalvas = data.value.map(item => { const f = item.fields; let competencias = [], medidas = []; try { competencias = JSON.parse(f.Competencias || '[]'); } catch (e) {} try { const m = f.Medidas || ''; medidas = m.split('\n').filter(l => l.trim()).map(l => { const parts = l.match(/(.*?)\s*\((baixa|media|alta)\)/); if (parts) return { descricao: parts[1].trim(), prioridade: parts[2] }; return { descricao: l.trim(), prioridade: 'media' }; }); } catch (e) {} return { colaborador: { id: f.ColaboradorID || 0, nome: f.ColaboradorNome || '', direcao: f.ColaboradorDirecao || '', departamento: f.ColaboradorDepartamento || '', funcao: f.ColaboradorFuncao || '', admissao: f.ColaboradorAdmissao || '' }, pontosFortes: f.PontosFortes || '', pontosMelhorar: f.PontosMelhorar || '', feedbackGlobal: f.FeedbackGlobal || '', desenvolvimento: f.Desenvolvimento || '', classificacao: f.ClassificacaoFinal || '2', assinatura: f.Assinatura || '', concordancia: f.Concordancia || 'concordo', comentarioAdicional: f.ComentarioAdicional || '', data: f.DataAvaliacao || new Date().toISOString(), avaliador: f.AvaliadorNome || '', avaliadorEmail: f.AvaliadorEmail || '', competencias: competencias, notaFinal: f.NotaFinal || 0, medidas: medidas, id: item.id }; }); } }
                     try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) { const local = JSON.parse(localData); /* o SharePoint é a fonte de verdade */ } } catch (e) {}
                 } catch (error) {
                     try { const localData = localStorage.getItem('kero_avaliacoes_v1'); if (localData) avaliacoesSalvas = JSON.parse(localData); } catch (e) {}
@@ -3693,8 +3693,10 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items?expand=fields&$top=500`;
                     const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
                     if (!response.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Manutenção (erro ' + response.status + '). Peça acesso ao site SIR.', 'error');
+                    if (!response.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Manutenção (erro ' + response.status + '). Peça acesso ao site SIR.', 'error');
                     if (response.ok) {
                         const data = await response.json();
+                        if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (!data.value || !data.value.length) { reqs = []; salvarM(); }
                         if (data.value && data.value.length > 0) {
@@ -3713,7 +3715,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                             mostrarNotificacao(`✅ ${sharepointReqs.length} requisições de manutenção carregadas do SharePoint.`, 'success');
                         }
                     }
-                } catch (error) { console.error('❌ Erro ao carregar requisições de manutenção do SharePoint:', error); mostrarNotificacao('⚠️ Não foi possível ler a Manutenção no SharePoint: ' + (error.message || error), 'error'); }
+                } catch (error) { console.error('❌ Erro ao carregar requisições de manutenção do SharePoint:', error); mostrarNotificacao('⚠️ Não foi possível ler a Manutenção no SharePoint: ' + (error.message || error), 'error'); mostrarNotificacao('⚠️ Não foi possível ler a Manutenção no SharePoint: ' + (error.message || error), 'error'); }
             }
             function carregarStock() {
                 stockData = [
@@ -4092,8 +4094,10 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_LIST}/items?expand=fields&$top=500`;
                     const resp = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
                     if (!resp.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Mobilidade (erro ' + resp.status + '). Peça acesso ao site SIR.', 'error');
+                    if (!resp.ok) mostrarNotificacao('⚠️ O SharePoint recusou a leitura da lista de Mobilidade (erro ' + resp.status + '). Peça acesso ao site SIR.', 'error');
                     if (resp.ok) {
                         const data = await resp.json();
+                    if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                     if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                     if (!data.value || !data.value.length) { reqs = []; salvarLocal(); }
                         if (data.value && data.value.length > 0) {
@@ -4110,7 +4114,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                             mostrarNotificacao(`✅ ${spReqs.length} requisições de mobilidade carregadas.`, 'success');
                         }
                     }
-                } catch (e) { console.error('Erro ao carregar do SharePoint:', e); mostrarNotificacao('⚠️ Não foi possível ler a Mobilidade no SharePoint: ' + (e.message || e), 'error'); }
+                } catch (e) { console.error('Erro ao carregar do SharePoint:', e); mostrarNotificacao('⚠️ Não foi possível ler a Mobilidade no SharePoint: ' + (e.message || e), 'error'); mostrarNotificacao('⚠️ Não foi possível ler a Mobilidade no SharePoint: ' + (e.message || e), 'error'); }
                 filtrarRequisicoes(); atualizarKPIs(); carregarDashboardTempos(); carregarDashboardStatus(); renderizarRequisicoes(); renderizarAprovacoes();
             }
             function podeVerTodas() { if (!usuarioAtual) return false; if (usuarioAtual.perfil === 'Administrador') return true; if ([...EMAILS_ACESSO_TOTAL_MOB, 'dirrh@accordgrouplda.com'].map(e => e.toLowerCase()).includes(String(usuarioAtual.email).toLowerCase())) return true; return false; }
@@ -5435,7 +5439,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (!mp) {
                         notificar('ℹ️ O ficheiro rápido ainda não existe: a ler a lista antiga. Importa o Excel mestre para o criar.', 'info');
                         const ok = await carregarProdutosDaListaAntiga();
-                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; }
+                        if (mc) { _concDados = await baixarSP(mc); _versoes.c = mc.versao; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; _versoes.c = ''; }
                         aplicarConcorrentes(); guardarLocal();
                         return ok;
                     }
@@ -5445,7 +5449,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                     if (cache && cache.p && cache.v && cache.v.p === mp.versao) linhas = cache.p;
                     else { const j = await baixarSP(mp); linhas = j.p || []; }
                     produtos = linhas.map(expandirProduto);
-                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; }
+                    if (mc) { if (cache && cache.c && cache.v && cache.v.c === mc.versao) _concDados = cache.c; else _concDados = await baixarSP(mc); } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; } else { _concDados = { cols: CONCORRENTES.slice(), d: {} }; }
                     _versoes = { p: mp.versao, c: mc ? mc.versao : '' };
                     aplicarConcorrentes(); guardarLocal(); atualizarBadgeTotal(); renderizarHistorico();
                     if (produtoAtual) { const p = produtos.find(x => x.ean === produtoAtual.ean); if (p) renderizarProduto(p); }
