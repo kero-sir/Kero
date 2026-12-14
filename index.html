@@ -1023,7 +1023,7 @@ body.dark-mode .pag-timeline li{color:#ccc;border-left-color:#4a4a6a;}
 .acesso-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 14px;background:#f8f9fa;border-radius:8px;margin-bottom:6px;border-left:4px solid #00838F;flex-wrap:wrap}
 body.dark-mode .acesso-row{background:#38385a}
 .acesso-checks label{display:inline-flex;align-items:center;gap:6px;font-size:13px;margin:0 14px 8px 0;cursor:pointer}
-</style></head>
+</style><style>.type-badge.type-manutencao{background:#fff3e0;color:#E65100}.type-badge.type-materiais{background:#e3f2fd;color:#1565c0}</style></head>
 <body>
     <div class="loading-overlay" id="loadingOverlay"><div class="loading-spinner"></div></div>
 
@@ -1474,7 +1474,7 @@ body.dark-mode .acesso-row{background:#38385a}
                                     </div>
                                     <div>
                                         <div class="card-manutencao">
-                                            <div class="card-header"><div class="card-title"><i class="fas fa-clipboard-list"></i> Requisições de Manutenção</div><span id="manutencaoRequisicoesCount" style="font-size:13px; color:#888;">0 registos</span></div>
+                                            <div class="card-header"><div class="card-title"><i class="fas fa-clipboard-list"></i> Requisições de Manutenção</div><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;"><span id="manutencaoRequisicoesCount" style="font-size:13px; color:#888;">0 registos</span><button class="btn-report btn-report-excel" style="padding:6px 14px;" onclick="manutencaoApp.exportarExcel()"><i class="fas fa-file-excel"></i> Exportar Excel</button></div></div>
                                             <div class="table-container"><table><thead><tr><th>Código</th><th>Equipamento</th><th>Tipo</th><th>Estado</th><th>Valor</th><th>Anexos</th><th>Ações</th></tr></thead><tbody id="manutencaoCorpoTabela"></tbody></table></div>
                                             <div class="paginacao" id="manutencaoPaginacao"></div>
                                         </div>
@@ -1492,7 +1492,7 @@ body.dark-mode .acesso-row{background:#38385a}
                                     <div class="card-header"><div class="card-title"><i class="fas fa-chart-bar"></i> Relatórios</div></div>
                                     <div style="display:flex; gap:12px; flex-wrap:wrap;">
                                         <button class="btn-report btn-report-pdf" onclick="manutencaoApp.exportarPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
-                                        <button class="btn-report btn-report-excel" onclick="manutencaoApp.exportarExcel()"><i class="fas fa-file-excel"></i> Excel</button>
+                                        <button class="btn-report btn-report-excel" onclick="manutencaoApp.exportarExcel()"><i class="fas fa-file-excel"></i> Exportar tudo (Excel)</button>
                                         <button class="btn-report btn-report-csv" onclick="manutencaoApp.exportarDados()"><i class="fas fa-download"></i> Backup JSON</button>
                                     </div>
                                     <div style="margin-top:20px;">
@@ -1969,10 +1969,10 @@ body.dark-mode .acesso-row{background:#38385a}
             <div class="modal-header"><h2 style="color: var(--primary-dark);"><i class="fas fa-tools" style="color: var(--primary);"></i> Nova Requisição de Manutenção</h2><span class="close-modal" onclick="fecharModal('modalNovaRequisicaoManutencao')">&times;</span></div>
             <div class="modal-body">
                 <form id="formNovaRequisicaoManutencao">
-                    <div class="form-group"><label>Tipo de Manutenção *</label><select id="manutencaoTipo" class="form-control" required><option value="">Selecione</option><option value="corretiva">🔧 Correctiva - Reparação</option><option value="preventiva">🔄 Preventiva - Manutenção Programada</option></select></div>
+                    <div class="form-group"><label>Solicitação de Serviço *</label><select id="manutencaoSolicitacao" class="form-control" required onchange="atualizarCategoriasManutencao()"><option value="">Selecione</option><option value="manutencao">🔧 Manutenção</option><option value="materiais">📦 Materiais</option></select></div><div class="form-group" id="grpManutencaoCategoria" style="display:none"><label>Tipo *</label><select id="manutencaoCategoria" class="form-control"></select></div>
                     <div class="form-group"><label>Equipamento *</label><input type="text" id="manutencaoEquipamento" class="form-control" required placeholder="Ex: Ar Condicionado, Empilhador..."></div>
                     <div class="form-group"><label>Local / Direcção *</label><select id="manutencaoLocal" class="form-control" required><option value="">Selecione</option><option value="Direcção Geral">Direcção Geral</option><option value="Sede">Sede</option><option value="Loja Morro Bento">Loja Morro Bento</option><option value="Loja Nova Vida">Loja Nova Vida</option><option value="Loja Saurimo">Loja Saurimo</option><option value="Loja Gika">Loja Gika</option><option value="Loja Viana">Loja Viana</option><option value="Loja Martíres">Loja Martíres</option><option value="Loja Combatentes">Loja Combatentes</option><option value="Loja Benguela">Loja Benguela</option><option value="Loja Lubango">Loja Lubango</option><option value="Loja Talatona">Loja Talatona</option><option value="Loja Kilamba">Loja Kilamba</option><option value="Armazém ZEE">Armazém ZEE</option><option value="Loja Lobito">Loja Lobito</option><option value="Armazém SONIT">Armazém SONIT</option><option value="Loja Huambo">Loja Huambo</option></select></div>
-                    <div class="form-group"><label>Prioridade *</label><select id="manutencaoPrioridade" class="form-control" required><option value="baixa">Baixa</option><option value="media" selected>Média</option><option value="alta">Alta</option></select></div>
+                    
                     <div class="form-group"><label>Descrição do Problema *</label><textarea id="manutencaoDescricao" class="form-control" rows="3" required placeholder="Descreva detalhadamente a avaria ou necessidade de manutenção..."></textarea></div>
                     <div class="form-group"><label>Anexar Ficheiro</label><div class="dropzone" id="dropzoneRequisicaoManutencao"><i class="fas fa-cloud-upload-alt"></i> Clique ou arraste para anexar (PDF, JPG, PNG)<input type="file" id="requisicaoManutencaoFileInput" style="display:none" accept=".pdf,.jpg,.png,.jpeg"></div><div id="requisicaoManutencaoFileList"></div></div>
                     <div class="form-actions"><button type="button" class="btn-small" onclick="fecharModal('modalNovaRequisicaoManutencao')">Cancelar</button><button type="submit" class="btn-small btn-approve" style="background: linear-gradient(180deg, #E65100, #FF9800);"><i class="fas fa-paper-plane"></i> Enviar Requisição</button></div>
@@ -3672,6 +3672,24 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         })();
 
         // ============================================================
+        // (patch) Solicitação de Serviço
+        const CATEGORIAS_SERVICO = {
+            manutencao: ['Frio Central', 'Avac', 'Gastronomia', 'Electrico', 'Equip. Movimentação de Carga', 'Geradores', 'Civil', 'Outros'],
+            materiais: ['Compra', 'Consumo', 'Transferência']
+        };
+        function atualizarCategoriasManutencao() {
+            const sol = document.getElementById('manutencaoSolicitacao').value;
+            const grp = document.getElementById('grpManutencaoCategoria');
+            const sel = document.getElementById('manutencaoCategoria');
+            const lista = CATEGORIAS_SERVICO[sol] || [];
+            sel.innerHTML = lista.length ? '<option value="">Selecione</option>' + lista.map(c => `<option value="${c}">${c}</option>`).join('') : '';
+            grp.style.display = lista.length ? '' : 'none';
+        }
+        function tipoTextoM(r) {
+            const base = { manutencao: 'Manutenção', materiais: 'Materiais', corretiva: 'Correctiva', preventiva: 'Preventiva' }[r.tipo] || r.tipo || '-';
+            return r.categoria ? `${base} · ${r.categoria}` : base;
+        }
+        document.getElementById('formNovaRequisicaoManutencao')?.addEventListener('reset', () => setTimeout(atualizarCategoriasManutencao, 0));
         // MÓDULO MANUTENÇÃO
         // ============================================================
         const manutencaoApp = (function() {
@@ -3701,7 +3719,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                                 try { anexos = JSON.parse(f.Anexoss || '[]'); } catch (e) {}
                                 try { historico = JSON.parse(f.Historico || '[]'); } catch (e) {}
                                 try { notaDespesa = JSON.parse(f.NotaDespesa || 'null'); } catch (e) {}
-                                return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: f.Typo || '', equipamento: f.Equipamento || '', local: f.Local || '', prioridade: f.Prioridade || 'media', descricao: f.Descricao || '', status: f.Status || 'pendente', data: f.DataCriacao || new Date().toISOString(), solicitante: f.Solicitante || '', email: f.SolicitanteEmail || '', anexos, historico, notaDespesa, valorTotal: f.ValorTotal || 0, diagnostico: f.Diagnostico || '', opcaoResolucao: f.OpcaoResolucao || '', origemRecurso: f.OrigemRecurso || '', detalhesTransferencia: f.DetalhesTransferencia || '', valorTransferencia: f.ValorTransferencia || 0, detalhesConsumo: f.DetalhesConsumo || '', valorConsumo: f.ValorConsumo || 0, fornecedor: f.Fornecedor || '', descricaoCompra: f.DescricaoCompra || '', valorCompra: f.ValorCompra || 0, relatorioExecucao: f.RelatorioExecucao || '', dataExecucao: f.DataExecucao || null, tecnicoResponsavel: f.TecnicoResponsavel || '', dataConclusao: f.DataConclusao || null, parecerCG: f.ParecerCG || '', parecerDiretor: f.ParecerDiretor || '', dataPagamento: f.DataPagamento || null, comprovativo: f.Comprovativo || '' };
+                                return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: String(f.Typo || '').split('|')[0], categoria: String(f.Typo || '').split('|')[1] || '', equipamento: f.Equipamento || '', local: f.Local || '', descricao: f.Descricao || '', status: f.Status || 'pendente', data: f.DataCriacao || new Date().toISOString(), solicitante: f.Solicitante || '', email: f.SolicitanteEmail || '', anexos, historico, notaDespesa, valorTotal: f.ValorTotal || 0, diagnostico: f.Diagnostico || '', opcaoResolucao: f.OpcaoResolucao || '', origemRecurso: f.OrigemRecurso || '', detalhesTransferencia: f.DetalhesTransferencia || '', valorTransferencia: f.ValorTransferencia || 0, detalhesConsumo: f.DetalhesConsumo || '', valorConsumo: f.ValorConsumo || 0, fornecedor: f.Fornecedor || '', descricaoCompra: f.DescricaoCompra || '', valorCompra: f.ValorCompra || 0, relatorioExecucao: f.RelatorioExecucao || '', dataExecucao: f.DataExecucao || null, tecnicoResponsavel: f.TecnicoResponsavel || '', dataConclusao: f.DataConclusao || null, parecerCG: f.ParecerCG || '', parecerDiretor: f.ParecerDiretor || '', dataPagamento: f.DataPagamento || null, comprovativo: f.Comprovativo || '' };
                             });
                             reqs = [...sharepointReqs];
                             const maxId = reqs.reduce((max, r) => { const num = parseInt(r.id); return isNaN(num) ? max : Math.max(max, num); }, 0);
@@ -3782,7 +3800,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 const tbody = document.getElementById('manutencaoCorpoTabela');
                 tbody.innerHTML = '';
                 if (itens.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">Nenhuma requisição encontrada.</td></tr>'; }
-                else { itens.forEach(req => { const row = tbody.insertRow(); row.insertCell(0).innerHTML = `<strong>${req.codigo}</strong>`; row.insertCell(1).innerHTML = req.equipamento; row.insertCell(2).innerHTML = `<span class="type-badge type-${req.tipo}">${req.tipo === 'corretiva' ? 'Correctiva' : 'Preventiva'}</span>`; row.insertCell(3).innerHTML = `<span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span>`; row.insertCell(4).innerHTML = formatarMoedaM(req.valorTotal); row.insertCell(5).innerHTML = renderAnexosM(req); row.insertCell(6).innerHTML = getAcoesM(req); }); }
+                else { itens.forEach(req => { const row = tbody.insertRow(); row.insertCell(0).innerHTML = `<strong>${req.codigo}</strong>`; row.insertCell(1).innerHTML = req.equipamento; row.insertCell(2).innerHTML = `<span class="type-badge type-${req.tipo}">${tipoTextoM(req)}</span>`; row.insertCell(3).innerHTML = `<span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span>`; row.insertCell(4).innerHTML = formatarMoedaM(req.valorTotal); row.insertCell(5).innerHTML = renderAnexosM(req); row.insertCell(6).innerHTML = getAcoesM(req); }); }
                 const pagDiv = document.getElementById('manutencaoPaginacao'); pagDiv.innerHTML = '';
                 if (totalPag > 1) { for (let i = 1; i <= totalPag; i++) { const btn = document.createElement('button'); btn.className = 'pagina-btn'; btn.innerText = i; if (i === paginaM) btn.classList.add('active'); btn.onclick = () => { paginaM = i; renderizarRequisicoesM(); }; pagDiv.appendChild(btn); } }
                 atualizarKPIsM();
@@ -3866,7 +3884,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 try {
                     const token = await getSharePointToken();
                     const siteId = await getSiteId();
-                    const fields = { "Title": req.codigo, "Codigo": req.codigo, "Equipamento": req.equipamento, "Local": req.local || "", "Typo": req.tipo, "Prioridade": req.prioridade, "Descricao": req.descricao, "Status": req.status, "Solicitante": req.solicitante, "SolicitanteEmail": req.email || "", "DataCriacao": req.data || new Date().toISOString(), "Diagnostico": req.diagnostico || "", "OpcaoResolucao": req.opcaoResolucao || "", "OrigemRecurso": req.origemRecurso || "", "DetalhesTransferencia": req.detalhesTransferencia || "", "ValorTransferencia": req.valorTransferencia || 0, "DetalhesConsumo": req.detalhesConsumo || "", "ValorConsumo": req.valorConsumo || 0, "Fornecedor": req.fornecedor || "", "DescricaoCompra": req.descricaoCompra || "", "ValorCompra": req.valorCompra || 0, "ValorTotal": req.valorTotal || 0, "RelatorioExecucao": req.relatorioExecucao || "", "DataExecucao": req.dataExecucao || null, "TecnicoResponsavel": req.tecnicoResponsavel || "", "DataConclusao": req.dataConclusao || null, "Anexoss": JSON.stringify(req.anexos || []), "Historico": JSON.stringify(req.historico || []), "NotaDespesa": JSON.stringify(req.notaDespesa || null), "ParecerCG": req.parecerCG || "", "ParecerDiretor": req.parecerDiretor || "", "DataPagamento": req.dataPagamento || null, "Comprovativo": req.comprovativo || "" };
+                    const fields = { "Title": req.codigo, "Codigo": req.codigo, "Equipamento": req.equipamento, "Local": req.local || "", "Typo": (req.tipo || '') + '|' + (req.categoria || ''), "Descricao": req.descricao, "Status": req.status, "Solicitante": req.solicitante, "SolicitanteEmail": req.email || "", "DataCriacao": req.data || new Date().toISOString(), "Diagnostico": req.diagnostico || "", "OpcaoResolucao": req.opcaoResolucao || "", "OrigemRecurso": req.origemRecurso || "", "DetalhesTransferencia": req.detalhesTransferencia || "", "ValorTransferencia": req.valorTransferencia || 0, "DetalhesConsumo": req.detalhesConsumo || "", "ValorConsumo": req.valorConsumo || 0, "Fornecedor": req.fornecedor || "", "DescricaoCompra": req.descricaoCompra || "", "ValorCompra": req.valorCompra || 0, "ValorTotal": req.valorTotal || 0, "RelatorioExecucao": req.relatorioExecucao || "", "DataExecucao": req.dataExecucao || null, "TecnicoResponsavel": req.tecnicoResponsavel || "", "DataConclusao": req.dataConclusao || null, "Anexoss": JSON.stringify(req.anexos || []), "Historico": JSON.stringify(req.historico || []), "NotaDespesa": JSON.stringify(req.notaDespesa || null), "ParecerCG": req.parecerCG || "", "ParecerDiretor": req.parecerDiretor || "", "DataPagamento": req.dataPagamento || null, "Comprovativo": req.comprovativo || "" };
                     const filterUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items?expand=fields&$filter=fields/Title eq '${req.codigo}'`;
                     const checkResponse = await fetch(filterUrl, { headers: { 'Authorization': `Bearer ${token}` } });
                     let existingItem = null;
@@ -3878,12 +3896,13 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             }
             async function novaRequisicaoM(e) {
                 e.preventDefault();
-                const tipo = document.getElementById('manutencaoTipo').value;
+                const tipo = document.getElementById('manutencaoSolicitacao').value;
+                const categoria = document.getElementById('manutencaoCategoria').value;
                 const equipamento = document.getElementById('manutencaoEquipamento').value.trim();
                 const local = document.getElementById('manutencaoLocal').value;
                 const descricao = document.getElementById('manutencaoDescricao').value.trim();
-                if (!tipo || !equipamento || !local || !descricao) { notificarM('Preencha todos os campos obrigatórios!', 'error'); return; }
-                const nova = { id: String(nextIdM++), codigo: gerarCodigoM(), tipo, equipamento, local, prioridade: document.getElementById('manutencaoPrioridade').value, descricao, status: 'pendente', data: new Date().toISOString(), solicitante: usuarioAtual.nome, email: usuarioAtual.email, anexos: requisicaoAnexoM ? [{ nome: requisicaoAnexoM.name, data: requisicaoAnexoM.data }] : [], historico: [{ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Requisição criada' }], notaDespesa: null, valorTotal: 0, diagnostico: '', opcaoResolucao: '', origemRecurso: '', detalhesTransferencia: '', valorTransferencia: 0, detalhesConsumo: '', valorConsumo: 0, fornecedor: '', descricaoCompra: '', valorCompra: 0, relatorioExecucao: '', dataExecucao: null, tecnicoResponsavel: '', dataConclusao: null, parecerCG: '', parecerDiretor: '', dataPagamento: null, comprovativo: '' };
+                if (!tipo || !categoria || !equipamento || !local || !descricao) { notificarM('Preencha todos os campos obrigatórios!', 'error'); return; }
+                const nova = { id: String(nextIdM++), codigo: gerarCodigoM(), tipo, categoria, equipamento, local, descricao, status: 'pendente', data: new Date().toISOString(), solicitante: usuarioAtual.nome, email: usuarioAtual.email, anexos: requisicaoAnexoM ? [{ nome: requisicaoAnexoM.name, data: requisicaoAnexoM.data }] : [], historico: [{ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Requisição criada' }], notaDespesa: null, valorTotal: 0, diagnostico: '', opcaoResolucao: '', origemRecurso: '', detalhesTransferencia: '', valorTransferencia: 0, detalhesConsumo: '', valorConsumo: 0, fornecedor: '', descricaoCompra: '', valorCompra: 0, relatorioExecucao: '', dataExecucao: null, tecnicoResponsavel: '', dataConclusao: null, parecerCG: '', parecerDiretor: '', dataPagamento: null, comprovativo: '' };
                 await salvarManutencaoNoSharePoint(nova);
                 reqs.unshift(nova); salvarM();
                 fecharModal('modalNovaRequisicaoManutencao');
@@ -3995,7 +4014,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
             function abrirDetalhesM(id) {
                 const req = reqs.find(r => r.id === id);
                 if (!req) return;
-                let html = `<div class="req-detalhes-grid"><div><span class="label">Código</span><div class="value"><strong>${req.codigo}</strong></div></div><div><span class="label">Estado</span><div class="value"><span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span></div></div><div><span class="label">Equipamento</span><div class="value">${req.equipamento}</div></div><div><span class="label">Local</span><div class="value">${req.local || 'N/A'}</div></div><div><span class="label">Tipo</span><div class="value"><span class="type-badge type-${req.tipo}">${req.tipo === 'corretiva' ? 'Correctiva' : 'Preventiva'}</span></div></div><div><span class="label">Prioridade</span><div class="value"><span class="priority-badge priority-${req.prioridade}">${req.prioridade || 'N/A'}</span></div></div><div><span class="label">Solicitante</span><div class="value">${req.solicitante}</div></div><div><span class="label">Data</span><div class="value">${formatarDataHoraM(req.data)}</div></div><div style="grid-column:1/-1;"><span class="label">Descrição</span><div class="value">${req.descricao}</div></div>`;
+                let html = `<div class="req-detalhes-grid"><div><span class="label">Código</span><div class="value"><strong>${req.codigo}</strong></div></div><div><span class="label">Estado</span><div class="value"><span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span></div></div><div><span class="label">Equipamento</span><div class="value">${req.equipamento}</div></div><div><span class="label">Local</span><div class="value">${req.local || 'N/A'}</div></div><div><span class="label">Tipo</span><div class="value"><span class="type-badge type-${req.tipo}">${tipoTextoM(req)}</span></div></div><div><span class="label">Solicitante</span><div class="value">${req.solicitante}</div></div><div><span class="label">Data</span><div class="value">${formatarDataHoraM(req.data)}</div></div><div style="grid-column:1/-1;"><span class="label">Descrição</span><div class="value">${req.descricao}</div></div>`;
                 if (req.diagnostico) html += `<div style="grid-column:1/-1;"><span class="label">Diagnóstico</span><div class="value">${req.diagnostico}</div></div>`;
                 if (req.valorTotal) html += `<div><span class="label">Valor Total</span><div class="value"><strong>${formatarMoedaM(req.valorTotal)}</strong></div></div>`;
                 if (req.relatorioExecucao) html += `<div style="grid-column:1/-1;"><span class="label">Relatório Execução</span><div class="value">${req.relatorioExecucao}</div></div>`;
@@ -4019,7 +4038,25 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 notificarM('✅ Dados exportados!', 'success');
             }
             function exportarPDFM() { notificarM('📄 Relatório PDF gerado!', 'success'); }
-            function exportarExcelM() { notificarM('📊 Relatório Excel gerado!', 'success'); }
+            function exportarExcelM() {
+                if (!reqs.length) { notificarM('Sem dados para exportar.', 'warning'); return; }
+                const sol = { manutencao: 'Manutenção', materiais: 'Materiais', corretiva: 'Correctiva', preventiva: 'Preventiva' };
+                const dt = v => v ? formatarDataM(v) : '';
+                const cab = ['Código','Data','Solicitação de Serviço','Tipo','Equipamento','Local','Descrição','Estado','Solicitante','Email','Diagnóstico','Opção de Resolução','Origem do Recurso','Detalhes Transferência','Valor Transferência (KZ)','Detalhes Consumo','Valor Consumo (KZ)','Fornecedor','Descrição Compra','Valor Compra (KZ)','Valor Total (KZ)','Relatório Execução','Data Execução','Técnico','Data Conclusão','Parecer CG','Parecer Director','Data Pagamento','Comprovativo','Anexos'];
+                const linhas = reqs.map(r => [r.codigo, dt(r.data), sol[r.tipo] || r.tipo || '', r.categoria || '', r.equipamento, r.local, r.descricao, getStatusTextM(r.status), r.solicitante, r.email, r.diagnostico, r.opcaoResolucao, r.origemRecurso, r.detalhesTransferencia, r.valorTransferencia || 0, r.detalhesConsumo, r.valorConsumo || 0, r.fornecedor, r.descricaoCompra, r.valorCompra || 0, r.valorTotal || 0, r.relatorioExecucao, dt(r.dataExecucao), r.tecnicoResponsavel, dt(r.dataConclusao), r.parecerCG, r.parecerDiretor, dt(r.dataPagamento), r.comprovativo, (r.anexos || []).map(a => a.nome).join('; ')]);
+                const hist = [['Código','Data/Hora','Utilizador','Ação']];
+                const itens = [['Código','Fornecedor','Descrição','Qtd','Valor Unit. (KZ)','Total (KZ)']];
+                reqs.forEach(r => {
+                    (r.historico || []).forEach(h => hist.push([r.codigo, formatarDataHoraM(h.data), h.usuario, h.acao]));
+                    ((r.notaDespesa && r.notaDespesa.itens) || []).forEach(i => itens.push([r.codigo, r.notaDespesa.fornecedor || '', i.desc, i.qtd, i.preco, i.total]));
+                });
+                const wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...linhas]), 'Requisições');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hist), 'Histórico');
+                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(itens), 'Itens de Despesa');
+                XLSX.writeFile(wb, `manutencao_${new Date().toISOString().slice(0,10)}.xlsx`);
+                notificarM('📊 Excel exportado com todos os dados!', 'success');
+            }
             function setupDropzoneM(dropId, inputId, listId, setter) {
                 const drop = document.getElementById(dropId), input = document.getElementById(inputId), list = document.getElementById(listId);
                 if (!drop || !input) return;
