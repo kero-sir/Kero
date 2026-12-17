@@ -2136,7 +2136,7 @@ body.dark-mode .acesso-row{background:#38385a}
         };
 
         const EMAILS_ACESSO_TOTAL_MOB = ['marcio.carlos@accordgrouplda.com', 'mario.arao@accordgrouplda.com', 'dirrh@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com'];
-        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'dircg@accordgrouplda.com'];
+        const EMAILS_IMPORTACAO_EAN = ['marcio.carlos@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'dircg@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
         const BLOCKED_EMAILS = ['paulo.silva@accordgrouplda.com', 'Mario.Arao@accordgrouplda.com', 'dircg@accordgrouplda.com'];
         const PERFIS_QUE_VEEM_TUDO = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral', 'Recrutador'];
         const PERFIS_QUE_APROVAM = ['Administrador', 'RH', 'Controlo de Gestão', 'Director Geral'];
@@ -2858,7 +2858,8 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 html += `<div style="margin-top:20px;text-align:center;"><button class="btn-sharepoint" onclick="window.open('${pastaUrl}', '_blank')" style="background-color:#0078d4;padding:10px 20px;"><i class="fab fa-microsoft"></i> Abrir Pasta (${req.ficheiros.length} ficheiros)</button></div>`;
             }
             if (usuarioAtual.perfil === 'Administrador' && req.status === 'aprovada' && !req.dataInicioRecrutamento) { html += `<div style="margin-top:20px;text-align:center;"><button class="btn-small btn-approve" onclick="iniciarRecrutamentoManual('${req.id}');fecharModal('modalVisualizar');" style="background-color:#9c27b0;padding:10px 20px;"><i class="fas fa-play-circle"></i> Iniciar Recrutamento</button></div>`; }
-            html += `<div style="margin-top:25px;padding-top:20px;border-top:2px solid var(--primary);"><h4>Tempos por Fase</h4><div class="tempos-fases-container" style="grid-template-columns:repeat(4,1fr);"><div class="fase-card rh" style="border-left-color:#4CAF50;"><div class="fase-header"><div class="fase-titulo">RH</div><div class="fase-tempo">${formatarTempo(tempos.tempoRH)}</div></div></div><div class="fase-card cg" style="border-left-color:#FF9800;"><div class="fase-header"><div class="fase-titulo">CG</div><div class="fase-tempo">${formatarTempo(tempos.tempoCG)}</div></div></div><div class="fase-card dg" style="border-left-color:#f44336;"><div class="fase-header"><div class="fase-titulo">Director</div><div class="fase-tempo">${formatarTempo(tempos.tempoDir)}</div></div></div><div class="fase-card recrutamento" style="border-left-color:#2196F3;"><div class="fase-header"><div class="fase-titulo">Recrutamento</div><div class="fase-tempo">${formatarTempo(tempos.tempoRecrutamento)}</div></div></div></div></div>`;
+            /*KERO-REC-MODAL*/ if (podeConfirmarAtendimento(req)) { html += `<div style="margin-top:20px;text-align:center;padding:15px;background:#f3e5f5;border-radius:8px;"><p style="margin-bottom:10px;"><strong>O recrutamento foi concluído.</strong> Confirme que a vaga foi atendida.</p><button class="btn-small btn-approve" onclick="fecharModal('modalVisualizar');confirmarAtendimento('${req.id}')" style="background-color:#4CAF50;padding:10px 20px;"><i class="fas fa-check-double"></i> Confirmar atendimento</button></div>`; }
+html += `<div style="margin-top:25px;padding-top:20px;border-top:2px solid var(--primary);"><h4>Tempos por Fase</h4><div class="tempos-fases-container" style="grid-template-columns:repeat(4,1fr);"><div class="fase-card rh" style="border-left-color:#4CAF50;"><div class="fase-header"><div class="fase-titulo">RH</div><div class="fase-tempo">${formatarTempo(tempos.tempoRH)}</div></div></div><div class="fase-card cg" style="border-left-color:#FF9800;"><div class="fase-header"><div class="fase-titulo">CG</div><div class="fase-tempo">${formatarTempo(tempos.tempoCG)}</div></div></div><div class="fase-card dg" style="border-left-color:#f44336;"><div class="fase-header"><div class="fase-titulo">Director</div><div class="fase-tempo">${formatarTempo(tempos.tempoDir)}</div></div></div><div class="fase-card recrutamento" style="border-left-color:#2196F3;"><div class="fase-header"><div class="fase-titulo">Recrutamento</div><div class="fase-tempo">${formatarTempo(tempos.tempoRecrutamento)}</div></div></div></div></div>`;
             const historico = req.historicoComentarios || [];
             if (historico.length > 0) {
                 html += `<div style="margin-top:25px;"><h4>Histórico</h4>`;
@@ -3381,9 +3382,9 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 if (req.ficheiros && req.ficheiros.length > 0) fields["Ficheiros"] = JSON.stringify(req.ficheiros);
                 if (req.historicoComentarios && req.historicoComentarios.length > 0) fields["HistoricoComentarios"] = JSON.stringify(req.historicoComentarios);
                 const response = await fetch(`https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listName}/items/${req.id}/fields`, { method: 'PATCH', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(fields) });
-                if (!response.ok) { console.warn('Erro ao atualizar no SharePoint, salvando localmente:', response.status); salvarRequisicaoLocalmente(req); return false; }
+                if (!response.ok) { let _det = ''; try { _det = await response.text(); } catch (e) {} console.warn('Erro ao atualizar no SharePoint:', response.status, _det); window._ultimoErroSP = 'HTTP ' + response.status + ' — ' + String(_det).slice(0, 400); salvarRequisicaoLocalmente(req); return false; }
                 return true;
-            } catch (error) { console.error('Erro ao atualizar:', error); salvarRequisicaoLocalmente(req); return false; }
+            } catch (error) { console.error('Erro ao atualizar:', error); window._ultimoErroSP = String(error && error.message || error); salvarRequisicaoLocalmente(req); return false; }
         }
 
         // ============================================================
@@ -4479,7 +4480,7 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
         // ============================================================
         const eanApp = (function() {
             const LISTA_EAN = 'EANPRODUTOS';
-            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com'];
+            const PERMISSAO_PUBLICAR = ['marcio.carlos@accordgrouplda.com', 'dircg@accordgrouplda.com', 'paulo.silva@accordgrouplda.com', 'erikson.silva@accordgrouplda.com', 'erikson.madureira@accordgrouplda.com'];
             const MAPA_LOJAS = { "TALATONA": "Kero Loja Talatona", "KILAMBA": "Kero Loja Kilamba", "MORRO BENTO": "Kero Loja Morro Bento", "NOVA VIDA": "Kero Loja Nova Vida", "LUBANGO": "Kero Loja Lubango", "HUAMBO": "Kero Loja Huambo", "LOBITO": "Kero Loja Lobito", "BENGUELA": "Kero Loja Benguela", "VIANA": "Kero Loja Viana", "GIKA": "Kero Loja Gika", "MARTIRES": "Kero Loja Mártires", "COMB.": "Kero Loja Combatentes", "CACUACO": "Kero Loja Cacuaco", "CD ZEE": "Armazém ZEE", "SONIT": "Armazém SONIT" };
             const LOJAS_KERO = Object.values(MAPA_LOJAS);
             const CONCORRENTES = ["Maxi", "Candando", "Shoprite", "Angomart"];
@@ -5572,7 +5573,242 @@ if(mod==='acessos'){abrirGestaoAcessos();return;}
                 if (f) f.onchange = function () { if (this.files.length) importarConcorrentes(this.files[0]); this.value = ''; };
             }
 
-            return { precarregar: async function () { try { if (!produtos.length) carregarLocal(); await carregarProdutosDoSharePoint(); } catch (e) { console.warn('[EAN] pré-carga falhou:', e); } }, inicializar, buscarProduto, limparPesquisa, renderizarTodosProdutos, exportarDados, publicarProdutosNoSharePoint, carregarProdutosDoSharePoint, importarExcel, adicionarProduto, guardarPrecosConcorrentes, toggleEdicaoPrecos, guardarPrecosKero, abrirCamera, fecharCamera, capturarEscanear, processarImagem, diagnosticar, detectarEstruturaLista };
+            /* ===== KERO-PATCH-EAN-V3 ===== cache local em IndexedDB, publicação robusta e carregamento que nunca apaga dados locais */
+const IDB_NOME = 'kero_ean_v3', IDB_LOJA = 'kv';
+let _prodSujo = false, _idbBusy = false, _idbPend = false, _aCarregar = null;
+
+function idbAbrir() {
+    return new Promise((resolve, reject) => {
+        if (!window.indexedDB) return reject(new Error('IndexedDB indisponível neste navegador'));
+        const rq = indexedDB.open(IDB_NOME, 1);
+        rq.onupgradeneeded = () => { rq.result.createObjectStore(IDB_LOJA); };
+        rq.onsuccess = () => resolve(rq.result);
+        rq.onerror = () => reject(rq.error);
+    });
+}
+async function idbLer(chave) {
+    const db = await idbAbrir();
+    return new Promise((resolve, reject) => {
+        const rq = db.transaction(IDB_LOJA, 'readonly').objectStore(IDB_LOJA).get(chave);
+        rq.onsuccess = () => resolve(rq.result);
+        rq.onerror = () => reject(rq.error);
+    });
+}
+async function idbGravar(chave, valor) {
+    const db = await idbAbrir();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_LOJA, 'readwrite');
+        tx.objectStore(IDB_LOJA).put(valor, chave);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => reject(tx.error);
+        tx.onabort = () => reject(tx.error);
+    });
+}
+
+/* A cache deixa de ir para o localStorage (limite ~5 MB, enchia com a base completa). */
+function guardarLocal() {
+    if (_idbBusy) { _idbPend = true; return; }
+    _idbBusy = true;
+    const dados = { p: produtos.map(compactarProduto), c: _concDados, v: Object.assign({}, _versoes), s: _prodSujo, t: Date.now() };
+    idbGravar(CK, dados)
+        .catch(e => { console.warn('[EAN] cache local falhou:', e); notificar('⚠️ Não foi possível guardar a cache local: ' + (e && e.message ? e.message : e), 'warning'); })
+        .finally(() => { _idbBusy = false; if (_idbPend) { _idbPend = false; guardarLocal(); } });
+    try { localStorage.removeItem(CK); localStorage.removeItem('ean_produtos'); } catch (e) {}
+}
+function carregarLocal() { return produtos.length > 0; }
+
+async function carregarCacheIDB() {
+    try {
+        const r = await idbLer(CK);
+        if (r && Array.isArray(r.p) && r.p.length) {
+            produtos = r.p.map(expandirProduto);
+            _concDados = r.c || _concDados;
+            _versoes = r.v || _versoes;
+            _prodSujo = !!r.s;
+            aplicarConcorrentes(); atualizarBadgeTotal(); renderizarHistorico();
+            return true;
+        }
+    } catch (e) { console.warn('[EAN] cache local indisponível:', e); }
+    try { /* migra a cache antiga do localStorage, se existir */
+        const velha = JSON.parse(localStorage.getItem(CK) || 'null');
+        if (velha && velha.p && velha.p.length) {
+            produtos = velha.p.map(expandirProduto);
+            _concDados = velha.c || _concDados; _versoes = velha.v || _versoes;
+            aplicarConcorrentes(); atualizarBadgeTotal(); renderizarHistorico(); guardarLocal();
+            return true;
+        }
+    } catch (e) {}
+    return false;
+}
+
+/* Upload: PUT simples (até 200 MB); se falhar, sessão de upload em blocos. Mostra o erro real do SharePoint. */
+async function uploadGrande(caminho, bytes, progresso) {
+    const t = await obterToken(), d = await driveEAN();
+    const base = `https://graph.microsoft.com/v1.0/drives/${d}/root:/${caminho}`;
+    const erroGraph = async (r, onde) => {
+        let det = ''; try { const j = await r.json(); det = (j.error && (j.error.message || j.error.code)) || ''; } catch (e) {}
+        return new Error(`${onde}: HTTP ${r.status}${det ? ' — ' + det : ''}`);
+    };
+    let erroA = null;
+    try {
+        const r = await fetch(`${base}:/content`, { method: 'PUT', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: bytes });
+        if (r.ok) { if (progresso) progresso(100); return await r.json(); }
+        erroA = await erroGraph(r, 'upload simples');
+        if (r.status === 401 || r.status === 403) throw erroA;
+    } catch (e) { erroA = erroA || e; if (/HTTP 40[13]/.test(String(e.message))) throw e; }
+    console.warn('[EAN] upload simples falhou, a tentar sessão de upload:', erroA);
+    const s = await fetch(`${base}:/createUploadSession`, { method: 'POST', headers: { Authorization: `Bearer ${t}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ item: { '@microsoft.graph.conflictBehavior': 'replace' } }) });
+    if (!s.ok) throw new Error((erroA ? erroA.message + ' | ' : '') + (await erroGraph(s, 'sessão de upload')).message);
+    const { uploadUrl } = await s.json();
+    const TAM = 320 * 1024 * 12; /* múltiplo de 320 KiB, como o SharePoint exige */
+    let pos = 0, resp = null;
+    while (pos < bytes.length) {
+        const fim = Math.min(pos + TAM, bytes.length);
+        let tentativa = 0;
+        for (;;) {
+            try {
+                resp = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Range': `bytes ${pos}-${fim - 1}/${bytes.length}` }, body: bytes.slice(pos, fim) });
+                if (resp.ok) break;
+                throw await erroGraph(resp, 'bloco de upload');
+            } catch (err) {
+                if (++tentativa >= 3) { try { await fetch(uploadUrl, { method: 'DELETE' }); } catch (x) {} throw err; }
+                await new Promise(res => setTimeout(res, 1500 * tentativa));
+            }
+        }
+        pos = fim;
+        if (progresso) progresso(Math.round(pos * 100 / bytes.length));
+    }
+    return await resp.json();
+}
+async function uploadJsonSP(caminho, obj) {
+    await uploadGrande(caminho, new TextEncoder().encode(JSON.stringify(obj)));
+    const m = await metaSP(caminho);
+    return m ? m.versao : '';
+}
+
+/* Carrega primeiro a cache local (imediato) e só depois confirma no SharePoint. Nunca apaga produtos locais. */
+function carregarProdutosDoSharePoint() {
+    if (_aCarregar) return _aCarregar;
+    const prom = (async () => {
+        try {
+            if (!produtos.length) await carregarCacheIDB();
+            if (_prodSujo && produtos.length) {
+                notificar(`⚠️ Tens ${produtos.length} produtos importados que ainda não foram publicados. Clica em "Publicar no SharePoint".`, 'warning');
+                return true;
+            }
+            let mp = null, mc = null;
+            try { [mp, mc] = await Promise.all([metaSP(P_PROD), metaSP(P_CONC)]); }
+            catch (e) {
+                console.warn('[EAN] SharePoint indisponível:', e);
+                notificar(produtos.length ? `ℹ️ Sem ligação ao SharePoint — a usar os ${produtos.length} produtos guardados neste computador.` : '⚠️ Sem ligação ao SharePoint e sem produtos guardados neste computador.', produtos.length ? 'info' : 'warning');
+                return produtos.length > 0;
+            }
+            if (!mp) {
+                if (produtos.length) { notificar(`ℹ️ O SharePoint ainda não tem o ficheiro de produtos. Mantêm-se os ${produtos.length} produtos locais — usa "Publicar no SharePoint".`, 'info'); return true; }
+                return await carregarProdutosDaListaAntiga();
+            }
+            if (!produtos.length || _versoes.p !== mp.versao) {
+                const j = await baixarSP(mp);
+                produtos = (j.p || []).map(expandirProduto);
+                _versoes.p = mp.versao;
+            }
+            if (mc && !_concSujo && (_versoes.c !== mc.versao || !_concDados || !_concDados.d || !Object.keys(_concDados.d).length)) {
+                _concDados = await baixarSP(mc); _versoes.c = mc.versao;
+            }
+            aplicarConcorrentes(); guardarLocal(); atualizarBadgeTotal(); renderizarHistorico();
+            if (produtoAtual) { const p = produtos.find(x => x.ean === produtoAtual.ean); if (p) renderizarProduto(p); }
+            else {
+                const le = sessionStorage.getItem('ean_ultimo_produto'), sec = document.getElementById('eanSection');
+                const p = le && produtos.find(x => x.ean === le);
+                if (p && sec && sec.style.display !== 'none') { renderizarProduto(p); const i = document.getElementById('eanInput'); if (i && !i.value) i.value = le; }
+            }
+            return true;
+        } catch (e) {
+            console.error('[EAN] carregar:', e);
+            notificar('⚠️ Erro ao carregar os produtos: ' + (e && e.message ? e.message : e) + (produtos.length ? ' — a usar os produtos guardados neste computador.' : ''), 'warning');
+            return produtos.length > 0;
+        }
+    })();
+    _aCarregar = prom;
+    prom.finally(() => { if (_aCarregar === prom) _aCarregar = null; });
+    return prom;
+}
+
+async function publicarProdutosNoSharePoint() {
+    if (!produtos.length) { notificar('Não há produtos para publicar.', 'error'); return false; }
+    if (!podeGerirEAN()) { notificar('Sem permissão para publicar.', 'error'); return false; }
+    showLoading();
+    const t0 = Date.now();
+    try {
+        const corpo = JSON.stringify({ atualizado: new Date().toISOString(), por: usuarioAtual.email, lojas: LOJAS_KERO, p: produtos.map(compactarProduto) });
+        const bytes = new TextEncoder().encode(corpo);
+        const item = await uploadGrande(P_PROD, bytes, pc => { const b = document.getElementById('totalProdutosBadge'); if (b) b.textContent = `A publicar… ${pc}%`; });
+        if (item && item.size && item.size !== bytes.length) throw new Error(`o ficheiro ficou incompleto no SharePoint (${item.size} de ${bytes.length} bytes)`);
+        const m = await metaSP(P_PROD);
+        if (!m) throw new Error('o ficheiro não aparece no SharePoint depois do upload');
+        _versoes.p = m.versao; _prodSujo = false;
+        guardarLocal();
+        notificar(`✅ ${produtos.length} produtos publicados no SharePoint em ${((Date.now() - t0) / 1000).toFixed(1)}s.`, 'success');
+        if (_concSujo) await publicarConcorrentes();
+        return true;
+    } catch (e) {
+        console.error('[EAN] publicar:', e);
+        notificar('❌ Falhou a publicação no SharePoint: ' + (e && e.message ? e.message : e) + '. Os produtos ficam guardados neste computador e podes voltar a publicar.', 'error');
+        return false;
+    } finally { hideLoading(); atualizarBadgeTotal(); }
+}
+
+function importarExcel(file) {
+    if (!file) return;
+    if (!podeGerirEAN()) { notificar('Sem permissão para importar.', 'error'); return; }
+    showLoading();
+    const reader = new FileReader();
+    reader.onerror = () => { hideLoading(); notificar('Não foi possível ler o ficheiro.', 'error'); };
+    reader.onload = function (e) {
+        setTimeout(async () => {
+            try {
+                const wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array' });
+                const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: '' });
+                if (!rows || !rows.length) { notificar('Excel vazio.', 'error'); return; }
+                const nk = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+                const chaves = {}; Object.keys(rows[0]).forEach(k => { chaves[nk(k)] = k; });
+                const val = (row, ...nomes) => { for (const n of nomes) { const k = chaves[nk(n)]; if (k !== undefined && row[k] !== '' && row[k] !== null && row[k] !== undefined) return row[k]; } return ''; };
+                const num = v => { const n = parseFloat(String(v).replace(/\s/g, '').replace(',', '.')); return isNaN(n) ? 0 : n; };
+                const porEan = new Map(produtos.map(p => [p.ean, p]));
+                const importados = [];
+                for (const row of rows) {
+                    const ean = String(val(row, 'EAN')).trim(); if (!ean) continue;
+                    const nome = String(val(row, 'Descrição', 'Nome')).trim(); if (!nome) continue;
+                    const stock = {};
+                    Object.entries(MAPA_LOJAS).forEach(([colExcel, chave]) => { stock[chave] = parseStockInteiro(val(row, colExcel)); });
+                    const existente = porEan.get(ean), concorrentes = {};
+                    CONCORRENTES.forEach(c => { concorrentes[c] = (existente && existente.concorrentes && Number(existente.concorrentes[c])) || 0; });
+                    importados.push({
+                        ean, nome,
+                        cod_sap: String(pickCol(row, 'artigo')).trim(),
+                        num_fornecedor: String(pickCol(row, 'forn')).trim(),
+                        fornecedor: String(val(row, 'Nome Fornecedor', 'Fornecedor')).trim(),
+                        preco_custo: Math.round(num(val(row, 'PMM', 'Preço Custo'))) || 0,
+                        preco_kero: Math.round(num(val(row, 'PVP', 'Preço Kero'))) || 0,
+                        iva: parseIva(val(row, 'IVA %', 'IVA', 'Taxa IVA', 'Taxa') || 0),
+                        venda_media_mensal: Math.round(num(val(row, 'VENDA Media Mensal', 'Venda Média'))) || 0,
+                        stock, concorrentes
+                    });
+                }
+                if (!importados.length) { notificar('Nenhum produto válido. Confirma que o ficheiro tem as colunas EAN e Descrição.', 'error'); return; }
+                produtos = importados; _prodSujo = true;
+                aplicarConcorrentes(); guardarLocal(); atualizarBadgeTotal(); renderizarHistorico();
+                notificar(`✅ ${produtos.length} produtos importados! A publicar no SharePoint…`, 'success');
+                await publicarProdutosNoSharePoint();
+            } catch (err) {
+                console.error('[EAN] importar:', err);
+                notificar('Erro ao ler o Excel: ' + (err && err.message ? err.message : err), 'error');
+            } finally { hideLoading(); }
+        }, 50);
+    };
+    reader.readAsArrayBuffer(file);
+}
+return { precarregar: async function () { try { if (!produtos.length) carregarLocal(); await carregarProdutosDoSharePoint(); } catch (e) { console.warn('[EAN] pré-carga falhou:', e); } }, inicializar, buscarProduto, limparPesquisa, renderizarTodosProdutos, exportarDados, publicarProdutosNoSharePoint, carregarProdutosDoSharePoint, importarExcel, adicionarProduto, guardarPrecosConcorrentes, toggleEdicaoPrecos, guardarPrecosKero, abrirCamera, fecharCamera, capturarEscanear, processarImagem, diagnosticar, detectarEstruturaLista };
         })();
 
         // ============================================================
@@ -7165,6 +7401,66 @@ async function removerAcesso(email){
 const PAG_ACESSO_TOTAL=['marcio.carlos@accordgrouplda.com','dircg@accordgrouplda.com','paulo.silva@accordgrouplda.com'];
 let ACESSOS_ESTADO='';
 
+/* ===== KERO-PATCH-REC-V1 ===== Recrutamento: confirmação final pelo requisitante */
+function mesmoEmail(a, b) { return !!a && !!b && String(a).trim().toLowerCase() === String(b).trim().toLowerCase(); }
+
+function podeVerRequisicao(req) {
+    if (!usuarioAtual) return false;
+    if (PERFIS_QUE_VEEM_TUDO.includes(usuarioAtual.perfil)) return true;
+    if (mesmoEmail(req.criadoPorEmail, usuarioAtual.email)) return true;
+    const lojasGeridas = getLojasGeridas(usuarioAtual.email);
+    if (lojasGeridas.length > 0) {
+        const dir = String(req.direcao || '').trim().toLowerCase();
+        return lojasGeridas.some(l => String(l).trim().toLowerCase() === dir);
+    }
+    if (isAprovador() && req.status === 'em_recrutamento') return true;
+    return false;
+}
+function filtrarRequisicoesVisiveis(lista) {
+    if (!usuarioAtual) return [];
+    return lista.filter(podeVerRequisicao);
+}
+
+/* Confirma quem criou a requisição (sem distinguir maiúsculas), o gerente da loja/direção e o Administrador. */
+function podeConfirmarAtendimento(req) {
+    if (!usuarioAtual) return false;
+    if (req.status !== 'aguardando_confirmacao_solicitante') return false;
+    if (usuarioAtual.perfil === 'Administrador') return true;
+    if (mesmoEmail(usuarioAtual.email, req.criadoPorEmail)) return true;
+    const dir = String(req.direcao || '').trim().toLowerCase();
+    return getLojasGeridas(usuarioAtual.email).some(l => String(l).trim().toLowerCase() === dir);
+}
+
+async function confirmarAtendimento(id) {
+    const req = requisicoes.find(r => r.id == id);
+    if (!req) { mostrarNotificacao('Requisição não encontrada', 'error'); return; }
+    if (!podeConfirmarAtendimento(req)) { mostrarNotificacao('Não tem permissão para confirmar esta requisição.', 'error'); return; }
+    const statusAnterior = req.status, histAnterior = (req.historicoComentarios || []).slice();
+    showLoading();
+    try {
+        window._ultimoErroSP = '';
+        req.status = 'concluida';
+        if (!req.historicoComentarios) req.historicoComentarios = [];
+        req.historicoComentarios.unshift({ id: Date.now().toString(), acao: 'confirmacao_atendimento', usuario: usuarioAtual.nome, perfil: usuarioAtual.perfil, comentario: `Atendimento confirmado por ${usuarioAtual.nome}`, data: new Date().toISOString(), statusAnterior: statusAnterior, statusNovo: 'concluida' });
+        const gravou = await atualizarRequisicaoNoSharePoint(req);
+        if (!gravou) {
+            req.status = statusAnterior; req.historicoComentarios = histAnterior;
+            salvarRequisicaoLocalmente(req);
+            const det = window._ultimoErroSP || 'sem detalhe';
+            mostrarNotificacao('❌ A confirmação não ficou gravada no SharePoint. A requisição continua a aguardar confirmação.', 'error');
+            alert('Não foi possível gravar a confirmação no SharePoint.\n\nDetalhe: ' + det + '\n\nVerifique se a coluna "Status" da lista RequisicoesRH aceita os valores "aguardando_confirmacao_solicitante" e "concluida" (ideal: coluna de texto numa linha).');
+            filtrarRequisicoes(); carregarAprovacoes(); atualizarKPIs();
+            return;
+        }
+        adicionarNotificacao('Requisição Confirmada', `Requisição ${req.codigo} confirmada!`, 'success', req.id);
+        mostrarNotificacao(`Requisição ${req.codigo} confirmada! Processo concluído.`, 'success');
+        filtrarRequisicoes(); carregarAprovacoes(); atualizarKPIs(); atualizarGraficos(); carregarDashboardTempos(); carregarDashboardStatus();
+    } catch (error) {
+        console.error(error);
+        req.status = statusAnterior; req.historicoComentarios = histAnterior;
+        mostrarNotificacao('Erro ao confirmar atendimento: ' + (error && error.message ? error.message : error), 'error');
+    } finally { hideLoading(); }
+}
 function esconderCardsModulos(){const g=document.querySelector('.module-grid');if(g)g.style.visibility='hidden';}
 
 async function carregarAcessosModulos(){
