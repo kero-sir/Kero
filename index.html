@@ -3693,409 +3693,506 @@ html += `<div style="margin-top:25px;padding-top:20px;border-top:2px solid var(-
         document.getElementById('formNovaRequisicaoManutencao')?.addEventListener('reset', () => setTimeout(atualizarCategoriasManutencao, 0));
         // MÓDULO MANUTENÇÃO
         // ============================================================
-        const manutencaoApp = (function() {
-            let reqs = [], paginaM = 1, filtroStatusM = 'all', filtroSearchM = '', requisicaoAnexoM = null, nextIdM = 1, stockData = [];
-            function getStatusTextM(s) { const map = { 'pendente': 'Pendente', 'aguardando_consumiveis': 'Aguard. Consumíveis', 'aguardando_cg': 'Aguard. Controlo Gestão', 'aguardando_diretor': 'Aguard. Director', 'aguardando_financas': 'Aguard. Finanças', 'em_execucao': 'Em Execução', 'aguardando_material': 'Aguard. Confirmação Material', 'aguardando_execucao': 'Aguard. Confirmação Execução', 'concluida': 'Concluída', 'reprovada': 'Reprovada' }; return map[s] || s; }
-            function getStatusClassM(s) { return s.replace(/_/g, '-'); }
-            function formatarDataM(d) { if (!d) return ''; return new Date(d).toLocaleDateString('pt-PT'); }
-            function formatarDataHoraM(d) { if (!d) return ''; return new Date(d).toLocaleString('pt-PT'); }
-            function formatarMoedaM(v) { return (v || 0).toLocaleString('pt-AO') + ' KZ'; }
-            function gerarCodigoM() { const year = new Date().getFullYear(); const num = String(reqs.length + 1).padStart(4, '0'); return `MAN-${year}-${num}`; }
-            function salvarM() { try { localStorage.setItem('kero_manutencao_v8', JSON.stringify(reqs)); } catch (e) { notificarM('Erro ao salvar dados!', 'error'); } }
-            function carregarM() { try { const data = localStorage.getItem('kero_manutencao_v8'); if (data) { reqs = JSON.parse(data); reqs.forEach(r => { if (parseInt(r.id) >= nextIdM) nextIdM = parseInt(r.id) + 1; }); } else { reqs = []; nextIdM = 1; salvarM(); } } catch (e) { reqs = []; nextIdM = 1; salvarM(); } }
-            function notificarM(msg, tipo = 'success') { mostrarNotificacao(msg, tipo); }
-            async function carregarRequisicoesManutencaoDoSharePoint() {
-                try {
-                    const token = await getSharePointToken();
-                    const siteId = await getSiteId();
-                    const listUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items?expand=fields&$top=500`;
-                    const response = await fetch(listUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    if (response.ok) {
-                        const data = await response.json();
-                        if (!data.value || !data.value.length) { reqs = []; salvarM(); }
-                        if (data.value && data.value.length > 0) {
-                            const sharepointReqs = data.value.map(item => {
-                                const f = item.fields;
-                                let anexos = [], historico = [], notaDespesa = null;
-                                try { anexos = JSON.parse(f.Anexoss || '[]'); } catch (e) {}
-                                try { historico = JSON.parse(f.Historico || '[]'); } catch (e) {}
-                                try { notaDespesa = JSON.parse(f.NotaDespesa || 'null'); } catch (e) {}
-                                return { id: item.id, codigo: f.Title || f.Codigo || '', tipo: String(f.Typo || '').split('|')[0], categoria: String(f.Typo || '').split('|')[1] || '', equipamento: f.Equipamento || '', local: f.Local || '', descricao: f.Descricao || '', status: f.Status || 'pendente', data: f.DataCriacao || new Date().toISOString(), solicitante: f.Solicitante || '', email: f.SolicitanteEmail || '', anexos, historico, notaDespesa, valorTotal: f.ValorTotal || 0, diagnostico: f.Diagnostico || '', opcaoResolucao: f.OpcaoResolucao || '', origemRecurso: f.OrigemRecurso || '', detalhesTransferencia: f.DetalhesTransferencia || '', valorTransferencia: f.ValorTransferencia || 0, detalhesConsumo: f.DetalhesConsumo || '', valorConsumo: f.ValorConsumo || 0, fornecedor: f.Fornecedor || '', descricaoCompra: f.DescricaoCompra || '', valorCompra: f.ValorCompra || 0, relatorioExecucao: f.RelatorioExecucao || '', dataExecucao: f.DataExecucao || null, tecnicoResponsavel: f.TecnicoResponsavel || '', dataConclusao: f.DataConclusao || null, parecerCG: f.ParecerCG || '', parecerDiretor: f.ParecerDiretor || '', dataPagamento: f.DataPagamento || null, comprovativo: f.Comprovativo || '' };
-                            });
-                            reqs = [...sharepointReqs];
-                            const maxId = reqs.reduce((max, r) => { const num = parseInt(r.id); return isNaN(num) ? max : Math.max(max, num); }, 0);
-                            if (maxId >= nextIdM) nextIdM = maxId + 1;
-                            salvarM();
-                            mostrarNotificacao(`✅ ${sharepointReqs.length} requisições de manutenção carregadas do SharePoint.`, 'success');
-                        }
-                    }
-                } catch (error) { console.error('❌ Erro ao carregar requisições de manutenção do SharePoint:', error); }
+        <script>
+/*KERO-PATCH-MANUT-V1 — colar DEPOIS do último <script>, antes de </body> */
+(function () {
+'use strict';
+if (typeof manutencaoApp === 'undefined') return;
+
+/* ============ CONFIGURAÇÃO — CONFIRMAR OS EMAILS ============ */
+const EMAILS = {
+    dirManutencao: ['goncalo.gameiro@accordgrouplda.com', 'gonçalo.gameiro@accordgrouplda.com'],
+    materiais:     ['stephanny.COMPLETAR@accordgrouplda.com', 'francisco.sandramo@accordgrouplda.com'],
+    cg:            ['dircg@accordgrouplda.com'],
+    director:      ['paulo.silva@accordgrouplda.com'],
+    financas:      [],   /* emails de Finanças (além do perfil "Finanças") */
+    testadores:    ['erikson.madureira@accordgrouplda.com', 'dircg@accordgrouplda.com', 'marcio.carlos@accordgrouplda.com']
+};
+
+/* ============ ESTADO E UTILITÁRIOS ============ */
+let reqs = [], pagina = 1, fStatus = 'all', fSearch = '', anexo = null, criando = false;
+const LK = 'kero_manutencao_v9';
+const $ = id => document.getElementById(id);
+const val = id => (($(id) || {}).value || '');
+const show = (id, b) => { const e = $(id); if (e) e.style.display = b ? '' : 'none'; };
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const em = () => String(usuarioAtual && usuarioAtual.email || '').toLowerCase().trim();
+const perfil = () => usuarioAtual ? usuarioAtual.perfil : '';
+const inL = l => l.map(x => x.toLowerCase()).includes(em());
+const eTestador = () => inL(EMAILS.testadores);
+const fmtD = d => d ? new Date(d).toLocaleDateString('pt-PT') : '';
+const fmtDT = d => d ? new Date(d).toLocaleString('pt-PT') : '';
+const moeda = v => (v || 0).toLocaleString('pt-AO') + ' KZ';
+const hoje = () => new Date().toISOString().slice(0, 10);
+const achar = id => reqs.find(r => String(r.id) === String(id));
+const aviso = m => mostrarNotificacao(m, 'error');
+const eMat = r => r.tipo === 'materiais';
+const isTriagem = r => r.status === 'pendente' || r.status === 'aguardando_consumiveis';
+const sCls = s => String(s).replace(/_/g, '-');
+
+const RES = { equipa_loja: 'Equipa de Loja', equipa_especializada: 'Equipa Especializada', prestador_servico: 'Prestador de Serviço', compra: 'Compra', consumo: 'Consumo (stock interno)', transferencia: 'Transferência', com_material: 'Técnico com material', precisa_comprar: 'Compra' };
+
+const FILTROS = {
+    all:                 ['Todos', () => true],
+    abertas:             ['Pendentes', r => !['concluida', 'reprovada', 'aguardando_execucao', 'aguardando_material'].includes(r.status)],
+    materiais:           ['Materiais', r => isTriagem(r) && eMat(r)],
+    manutencao:          ['Manutenção', r => isTriagem(r) && !eMat(r)],
+    aguardando_cg:       ['Controlo de Gestão', r => r.status === 'aguardando_cg'],
+    aguardando_diretor:  ['Director', r => r.status === 'aguardando_diretor'],
+    aguardando_financas: ['Finanças', r => r.status === 'aguardando_financas'],
+    em_execucao:         ['Em Execução', r => r.status === 'em_execucao'],
+    finalizados:         ['Finalizados', r => ['aguardando_execucao', 'aguardando_material'].includes(r.status)],
+    concluida:           ['Confirmado', r => r.status === 'concluida'],
+    reprovada:           ['Reprovadas', r => r.status === 'reprovada']
+};
+const CARDS = [['kmTotal', 'Total', 'all', 'fa-clipboard-list'], ['kmPend', 'Pendentes', 'abertas', 'fa-clock'], ['kmMat', 'Materiais', 'materiais', 'fa-boxes'], ['kmMan', 'Manutenção', 'manutencao', 'fa-wrench'], ['kmCG', 'Controlo Gestão', 'aguardando_cg', 'fa-chart-line'], ['kmDir', 'Director', 'aguardando_diretor', 'fa-user-tie'], ['kmFin', 'Finanças', 'aguardando_financas', 'fa-coins'], ['kmExec', 'Em Execução', 'em_execucao', 'fa-tools'], ['kmFinal', 'Finalizados', 'finalizados', 'fa-flag-checkered'], ['kmConf', 'Confirmado', 'concluida', 'fa-check-double']];
+
+function statusTexto(r) {
+    if (isTriagem(r)) return eMat(r) ? 'Aguard. Materiais' : 'Aguard. Dir. Manutenção';
+    return { aguardando_cg: 'Aguard. Controlo Gestão', aguardando_diretor: 'Aguard. Director', aguardando_financas: 'Aguard. Finanças', em_execucao: 'Em Execução', aguardando_execucao: 'Finalizado — aguarda confirmação', aguardando_material: 'Finalizado — aguarda confirmação', concluida: 'Confirmado', reprovada: 'Reprovada' }[r.status] || r.status;
+}
+function tipoTexto(r) {
+    const b = { manutencao: 'Manutenção', materiais: 'Materiais', corretiva: 'Correctiva', preventiva: 'Preventiva' }[r.tipo] || r.tipo || '-';
+    return r.categoria ? `${b} · ${r.categoria}` : b;
+}
+
+/* ============ FASES E PERMISSÕES ============ */
+function fase(r) {
+    if (isTriagem(r)) return 'triagem';
+    return { aguardando_cg: 'cg', aguardando_diretor: 'diretor', aguardando_financas: 'financas', em_execucao: 'execucao', aguardando_execucao: 'confirmar', aguardando_material: 'confirmar' }[r.status] || null;
+}
+function podeAgir(r) {
+    const f = fase(r); if (!f) return false;
+    if (eTestador()) return true;                       /* Erikson e Márcio: qualquer fase */
+    const p = perfil();
+    switch (f) {
+        case 'triagem': case 'execucao': return eMat(r) ? inL(EMAILS.materiais) : inL(EMAILS.dirManutencao);
+        case 'cg': return p === 'Controlo de Gestão' || inL(EMAILS.cg);
+        case 'diretor': return p === 'Director Geral' || inL(EMAILS.director);
+        case 'financas': return p === 'Finanças' || inL(EMAILS.financas);
+        case 'confirmar': return String(r.email || '').toLowerCase().trim() === em();
+    }
+    return false;
+}
+function destinos(r) {
+    const f = fase(r); let l = [];
+    if (f === 'triagem' || f === 'execucao') l = eMat(r) ? EMAILS.materiais : EMAILS.dirManutencao;
+    else if (f === 'cg') l = EMAILS.cg;
+    else if (f === 'diretor') l = EMAILS.director;
+    else if (f === 'financas') l = EMAILS.financas;
+    else if (f === 'confirmar') l = [r.email];
+    return [...new Set(l.filter(e => e && !/COMPLETAR/i.test(e)))];
+}
+function avisar(r, titulo) {
+    if (typeof enviarEmail !== 'function') return;
+    const html = `<div style="font-family:Arial,sans-serif;max-width:600px"><h2 style="color:#E65100">${esc(titulo)}</h2><p><b>Requisição:</b> ${esc(r.codigo)}</p><p><b>Equipamento:</b> ${esc(r.equipamento)}</p><p><b>Local:</b> ${esc(r.local)}</p><p><b>Estado:</b> ${esc(statusTexto(r))}</p><p><b>Solicitante:</b> ${esc(r.solicitante)}</p><hr><p style="color:#666;font-size:12px">Email automático do Kero SIR.</p></div>`;
+    destinos(r).forEach(d => { try { Promise.resolve(enviarEmail(d, `${titulo} — ${r.codigo}`, html)).catch(() => {}); } catch (e) {} });
+}
+const hist = (r, acao) => { (r.historico = r.historico || []).push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao }); };
+
+/* ============ SHAREPOINT ============ */
+const LISTA = () => SHAREPOINT_CONFIG.listaManutencoes;
+function salvarLocal() { try { localStorage.setItem(LK, JSON.stringify(reqs)); } catch (e) {} }
+function spFields(r) {
+    return { Title: r.codigo, Codigo: r.codigo, Equipamento: r.equipamento, Local: r.local || '', Typo: (r.tipo || '') + '|' + (r.categoria || ''), Descricao: r.descricao, Status: r.status, Solicitante: r.solicitante, SolicitanteEmail: r.email || '', DataCriacao: r.data || new Date().toISOString(), Diagnostico: r.diagnostico || '', OpcaoResolucao: r.opcaoResolucao || '', OrigemRecurso: r.origemRecurso || '', DetalhesTransferencia: r.detalhesTransferencia || '', ValorTransferencia: r.valorTransferencia || 0, DetalhesConsumo: r.detalhesConsumo || '', ValorConsumo: r.valorConsumo || 0, Fornecedor: r.fornecedor || '', DescricaoCompra: r.descricaoCompra || '', ValorCompra: r.valorCompra || 0, ValorTotal: r.valorTotal || 0, RelatorioExecucao: r.relatorioExecucao || '', DataExecucao: r.dataExecucao || null, TecnicoResponsavel: r.tecnicoResponsavel || '', DataConclusao: r.dataConclusao || null, Anexoss: JSON.stringify(r.anexos || []), Historico: JSON.stringify(r.historico || []), NotaDespesa: JSON.stringify(r.notaDespesa || null), ParecerCG: r.parecerCG || '', ParecerDiretor: r.parecerDiretor || '', DataPagamento: r.dataPagamento || null, Comprovativo: r.comprovativo || '' };
+}
+function mapItem(it) {
+    const f = it.fields || {}; let anexos = [], historico = [], nota = null;
+    try { anexos = JSON.parse(f.Anexoss || '[]'); } catch (e) {}
+    try { historico = JSON.parse(f.Historico || '[]'); } catch (e) {}
+    try { nota = JSON.parse(f.NotaDespesa || 'null'); } catch (e) {}
+    const t = String(f.Typo || '').split('|');
+    return { id: it.id, codigo: f.Title || f.Codigo || '', tipo: t[0], categoria: t[1] || '', equipamento: f.Equipamento || '', local: f.Local || '', descricao: f.Descricao || '', status: f.Status || 'pendente', data: f.DataCriacao || f.Created || new Date().toISOString(), solicitante: f.Solicitante || '', email: f.SolicitanteEmail || '', anexos, historico, notaDespesa: nota, valorTotal: f.ValorTotal || 0, diagnostico: f.Diagnostico || '', opcaoResolucao: f.OpcaoResolucao || '', origemRecurso: f.OrigemRecurso || '', detalhesTransferencia: f.DetalhesTransferencia || '', valorTransferencia: f.ValorTransferencia || 0, detalhesConsumo: f.DetalhesConsumo || '', valorConsumo: f.ValorConsumo || 0, fornecedor: f.Fornecedor || '', descricaoCompra: f.DescricaoCompra || '', valorCompra: f.ValorCompra || 0, relatorioExecucao: f.RelatorioExecucao || '', dataExecucao: f.DataExecucao || null, tecnicoResponsavel: f.TecnicoResponsavel || '', dataConclusao: f.DataConclusao || null, parecerCG: f.ParecerCG || '', parecerDiretor: f.ParecerDiretor || '', dataPagamento: f.DataPagamento || null, comprovativo: f.Comprovativo || '' };
+}
+async function carregarSP() {
+    try {
+        const token = await getSharePointToken(), siteId = await getSiteId();
+        let url = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${LISTA()}/items?expand=fields&$top=500`;
+        const out = [];
+        while (url) {
+            const r = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const d = await r.json();
+            (d.value || []).forEach(it => out.push(mapItem(it)));
+            url = d['@odata.nextLink'] || null;
+        }
+        reqs = out; salvarLocal(); return true;
+    } catch (e) {
+        console.warn('[Manutenção] SharePoint indisponível:', e);
+        try { reqs = JSON.parse(localStorage.getItem(LK) || '[]'); } catch (_) { reqs = []; }
+        mostrarNotificacao('⚠️ Sem ligação ao SharePoint — a mostrar dados guardados neste posto.', 'warning');
+        return false;
+    }
+}
+async function spSave(r) {
+    try {
+        const token = await getSharePointToken(), siteId = await getSiteId();
+        const H = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' };
+        const base = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${LISTA()}/items`;
+        const fields = spFields(r);
+        let res;
+        if (/^\d+$/.test(String(r.id))) {
+            res = await fetch(`${base}/${r.id}/fields`, { method: 'PATCH', headers: H, body: JSON.stringify(fields) });
+        } else {
+            res = await fetch(base, { method: 'POST', headers: H, body: JSON.stringify({ fields }) });
+            if (res.ok) { const it = await res.json(); r.id = it.id; }
+        }
+        if (!res.ok) return { ok: false, erro: `HTTP ${res.status} ${(await res.text()).slice(0, 300)}` };
+        return { ok: true };
+    } catch (e) { return { ok: false, erro: String(e.message || e) }; }
+}
+/* aplica a alteração, grava no SharePoint e, se falhar, volta ao estado anterior */
+async function mutar(r, fn) {
+    const snap = JSON.parse(JSON.stringify(r));
+    fn(r);
+    const res = await spSave(r);
+    if (!res.ok) {
+        Object.keys(r).forEach(k => delete r[k]); Object.assign(r, snap);
+        aviso('❌ Não ficou gravado no SharePoint. A requisição manteve o estado anterior.');
+        alert('Não foi possível gravar no SharePoint.\n\nDetalhe: ' + res.erro + '\n\nSe o erro falar do campo "Status", confirme que essa coluna da lista aceita texto livre.');
+        return false;
+    }
+    salvarLocal(); return true;
+}
+
+/* ============ DIÁLOGO GENÉRICO ============ */
+function dlg(titulo, corpo, okTxt, onOk) {
+    let m = $('modalAcaoM');
+    if (!m) { m = document.createElement('div'); m.className = 'modal'; m.id = 'modalAcaoM'; document.body.appendChild(m); m.addEventListener('click', e => { if (e.target === m) fecharModal('modalAcaoM'); }); }
+    m.innerHTML = `<div class="modal-content" style="max-width:640px"><div class="modal-header"><h2 style="color:var(--primary-dark)">${titulo}</h2><span class="close-modal" onclick="fecharModal('modalAcaoM')">&times;</span></div><div class="modal-body">${corpo}<div class="form-actions"><button type="button" class="btn-small" onclick="fecharModal('modalAcaoM')">Cancelar</button><button type="button" class="btn-small btn-approve" id="btnOkAcaoM">${okTxt}</button></div></div></div>`;
+    abrirModal('modalAcaoM');
+    $('btnOkAcaoM').onclick = async function () {
+        this.disabled = true;
+        try { const r = await onOk(); if (r !== false) fecharModal('modalAcaoM'); } finally { this.disabled = false; }
+    };
+}
+function resumo(r) {
+    return `<div style="background:#fff3e0;padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px"><b>${esc(r.codigo)}</b> — ${esc(r.equipamento)} (${esc(r.local)})<br>${esc(tipoTexto(r))} · pedido por ${esc(r.solicitante)}<br>${esc(r.descricao)}${r.diagnostico ? `<br><b>Diagnóstico:</b> ${esc(r.diagnostico)}` : ''}${r.valorTotal ? `<br><b>Valor:</b> ${moeda(r.valorTotal)}` : ''}</div>`;
+}
+function pos(r, titulo) { fecharModal('modalDetalhesManutencao'); refrescar(); mostrarNotificacao(`✅ ${r.codigo}: ${statusTexto(r)}`, 'success'); avisar(r, titulo); }
+
+/* ============ AÇÕES DO WORKFLOW ============ */
+/* 1) Director de Manutenção (atribui categoria) ou equipa de Materiais */
+function tgl() { const v = val('amRes'); show('amCompra', v === 'compra' || v === 'prestador_servico'); show('amOrigGrp', v === 'transferencia'); show('amDetGrp', v === 'consumo' || v === 'transferencia'); }
+function abrirAvaliacao(id) {
+    const r = achar(id); if (!r || fase(r) !== 'triagem' || !podeAgir(r)) return;
+    const mat = eMat(r);
+    const opts = mat ? [['compra', 'Compra'], ['consumo', 'Consumo (stock interno)'], ['transferencia', 'Transferência']] : [['equipa_loja', 'Equipa de Loja'], ['equipa_especializada', 'Equipa Especializada'], ['prestador_servico', 'Prestador de Serviço']];
+    const pre = mat ? ({ Compra: 'compra', Consumo: 'consumo', 'Transferência': 'transferencia' }[r.categoria] || 'compra') : 'equipa_loja';
+    const corpo = resumo(r) +
+        `<div class="form-group"><label>${mat ? 'Resolução' : 'Categoria de resolução'} *</label><select id="amRes" class="form-control" onchange="manutencaoApp._tgl()">${opts.map(o => `<option value="${o[0]}" ${o[0] === pre ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>` +
+        `<div class="form-group"><label>Diagnóstico / Observações *</label><textarea id="amDiag" class="form-control" rows="3"></textarea></div>` +
+        `<div id="amCompra"><div class="form-group"><label>Fornecedor / Prestador *</label><input id="amForn" class="form-control"></div><div class="form-group"><label>Descrição (${mat ? 'material' : 'serviço'}) *</label><input id="amDescC" class="form-control"></div><div class="form-row"><div class="form-group"><label>Quantidade *</label><input type="number" id="amQtd" class="form-control" value="1" min="1"></div><div class="form-group"><label>Valor unitário (KZ) *</label><input type="number" id="amVal" class="form-control" min="0"></div></div></div>` +
+        `<div id="amOrigGrp" class="form-group"><label>Origem do recurso *</label><input id="amOrig" class="form-control"></div>` +
+        `<div id="amDetGrp" class="form-group"><label>Detalhes *</label><textarea id="amDet" class="form-control" rows="2"></textarea></div>`;
+    dlg(mat ? 'Tratar pedido de Materiais' : 'Atribuir categoria de resolução', corpo, 'Confirmar', async () => {
+        const res = val('amRes'), diag = val('amDiag').trim();
+        if (!diag) { aviso('Indique o diagnóstico.'); return false; }
+        const compra = res === 'compra' || res === 'prestador_servico';
+        let nota = null, total = 0;
+        if (compra) {
+            const forn = val('amForn').trim(), dsc = val('amDescC').trim(), q = parseFloat(val('amQtd')) || 0, u = parseFloat(val('amVal')) || 0;
+            if (!forn || !dsc || q <= 0 || u <= 0) { aviso('Preencha fornecedor, descrição, quantidade e valor.'); return false; }
+            total = q * u;
+            nota = { fornecedor: forn, data: hoje(), tipoPagamento: 'proforma', itens: [{ desc: dsc, qtd: q, preco: u, total }], valorTotal: total, motivo: diag, assinatura: usuarioAtual.nome, pagamentoStatus: 'Pendente' };
+        }
+        if (res === 'transferencia' && (!val('amOrig').trim() || !val('amDet').trim())) { aviso('Indique a origem e os detalhes da transferência.'); return false; }
+        if (res === 'consumo' && !val('amDet').trim()) { aviso('Indique os detalhes do consumo.'); return false; }
+        const ok = await mutar(r, x => {
+            x.diagnostico = diag; x.opcaoResolucao = res;
+            if (compra) { x.fornecedor = nota.fornecedor; x.descricaoCompra = nota.itens[0].desc; x.valorCompra = total; x.valorTotal = total; x.notaDespesa = nota; x.status = 'aguardando_cg'; }
+            else {
+                if (res === 'transferencia') { x.origemRecurso = val('amOrig').trim(); x.detalhesTransferencia = val('amDet').trim(); }
+                if (res === 'consumo') x.detalhesConsumo = val('amDet').trim();
+                x.status = 'em_execucao';
             }
-            function carregarStock() {
-                stockData = [
-                    { codigo: "10001601", descricao: "PNEU DE FRENTE (CONTINENTAL)", qtd: 4 }, { codigo: "10001603", descricao: "PNEU TRASEIRO (CONTINENTAL)", qtd: 0 },
-                    { codigo: "10001604", descricao: "CENTRALINA 1", qtd: 0 }, { codigo: "10001606", descricao: "ROLAMENTO DO CUBO", qtd: 4 },
-                    { codigo: "10001608", descricao: "RODA DE CARGA 1", qtd: 4 }, { codigo: "10001609", descricao: "RODA DE TRAÇÃO 1", qtd: 0 },
-                    { codigo: "10001610", descricao: "SENSOR DE BATERIA", qtd: 20 }, { codigo: "10001611", descricao: "CENTRALINA 2", qtd: 1 },
-                    { codigo: "10001612", descricao: "MACACO HIDRAULICO", qtd: 1 }, { codigo: "10001613", descricao: "POTENCIOMETRO DO PEDAL", qtd: 2 },
-                    { codigo: "10001615", descricao: "CASQUILHO (CONEXAO MACACO", qtd: 7 }, { codigo: "10001616", descricao: "TUBO DO BLOCO HIDRAULICO (CONEXAO MACACO", qtd: 4 },
-                    { codigo: "10001617", descricao: "RODA DE APOIO 1", qtd: 19 }, { codigo: "10001619", descricao: "RODA DE CARGA 2", qtd: 4 },
-                    { codigo: "10001620", descricao: "RODAS DE TRACAO 2", qtd: 0 }, { codigo: "10001621", descricao: "CONTACTOR DE ANDAMENTO", qtd: 6 },
-                    { codigo: "10001622", descricao: "RODA DE APOIO 2", qtd: 0 }, { codigo: "10001624", descricao: "CONTACTOR DE VOLANTE", qtd: 12 },
-                    { codigo: "10001625", descricao: "SENSOR DE ROTACAO", qtd: 6 }, { codigo: "10001626", descricao: "FUSIVEL 250 AMP", qtd: 29 },
-                    { codigo: "10001631", descricao: "PLACA DE VOLANTE", qtd: 6 }, { codigo: "10001632", descricao: "FUSIVEL DE 40 AMP", qtd: 6 },
-                    { codigo: "10001633", descricao: "FREIO ELETROMAGNETICO", qtd: 6 }, { codigo: "10001634", descricao: "DISPLAY", qtd: 6 },
-                    { codigo: "10001640", descricao: "FUSIVEL DE 10 AMP", qtd: 18 }, { codigo: "10001647", descricao: "CONTACTOR ANDAMENTO", qtd: 4 },
-                    { codigo: "10001648", descricao: "FUSIVEL DE 80 AMP E FUSIVEL DE 250 AMP", qtd: 3 }
-                ];
-            }
-            function abrirStock() { carregarStock(); renderizarStock(); abrirModal('modalStock'); }
-            function renderizarStock(filtro = '') {
-                const tbody = document.getElementById('stockTableBody'); if (!tbody) return;
-                let dados = [...stockData];
-                if (filtro.trim()) { const f = filtro.toLowerCase().trim(); dados = dados.filter(item => item.codigo.toLowerCase().includes(f) || item.descricao.toLowerCase().includes(f)); }
-                document.getElementById('stockTotalCount').textContent = `Total: ${dados.length} itens`;
-                if (dados.length === 0) { tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;padding:40px;color:#999;">Nenhum item encontrado.</td></tr>'; return; }
-                tbody.innerHTML = dados.map(item => {
-                    let statusClass = 'media', statusText = 'Médio';
-                    if (item.qtd === 0) { statusClass = 'baixa'; statusText = 'Sem Stock'; }
-                    else if (item.qtd <= 2) { statusClass = 'baixa'; statusText = 'Stock Baixo'; }
-                    else if (item.qtd <= 5) { statusClass = 'media'; statusText = 'Stock Médio'; }
-                    else { statusClass = 'alta'; statusText = 'Stock Alto'; }
-                    return `<tr><td><strong>${item.codigo}</strong></td><td>${item.descricao}</td><td class="stock-qtd ${statusClass}">${item.qtd}</td><td><span class="status-badge status-${statusClass}">${statusText}</span></td></tr>`;
-                }).join('');
-            }
-            function filtrarStock() { const filtro = document.getElementById('stockFilterInput').value || ''; renderizarStock(filtro); }
-            function limparFiltroStock() { document.getElementById('stockFilterInput').value = ''; renderizarStock(''); }
-            function imprimirStock() {
-                const { jsPDF } = window.jspdf;
-                const doc = new jsPDF();
-                doc.setFontSize(18); doc.setTextColor(46, 125, 50); doc.text('ACCORD GROUP - Stock de Peças e Equipamentos', 14, 20);
-                doc.setFontSize(11); doc.text(`Gerado em: ${new Date().toLocaleDateString('pt-PT')}`, 14, 30);
-                const body = stockData.map(item => [item.codigo, item.descricao, item.qtd.toString(), item.qtd === 0 ? 'Sem Stock' : item.qtd <= 2 ? 'Stock Baixo' : item.qtd <= 5 ? 'Stock Médio' : 'Stock Alto']);
-                doc.autoTable({ startY: 38, head: [['Código', 'Descrição', 'Qtd SAP', 'Status']], body, headStyles: { fillColor: [46, 125, 50] }, styles: { fontSize: 8 }, columnStyles: { 2: { halign: 'center' } } });
-                doc.save(`stock_${new Date().toISOString().slice(0,10)}.pdf`);
-                mostrarNotificacao('Stock exportado em PDF!', 'success');
-            }
-            function mudarSecao(sectionId, element) {
-                document.querySelectorAll('.sidebar-manutencao .menu li').forEach(li => li.classList.remove('active'));
-                if (element) element.classList.add('active');
-                else document.querySelectorAll('.sidebar-manutencao .menu li').forEach(li => { if (li.dataset.section === sectionId) li.classList.add('active'); });
-                document.querySelectorAll('#manutencaoSection .section').forEach(s => s.classList.remove('active'));
-                const sectionMap = { 'dashboard-manutencao': 'section-dashboard-manutencao', 'requisicoes-manutencao': 'section-requisicoes-manutencao', 'aprovacoes-manutencao': 'section-aprovacoes-manutencao', 'relatorios-manutencao': 'section-relatorios-manutencao' };
-                const targetId = sectionMap[sectionId];
-                if (targetId) { const target = document.getElementById(targetId); if (target) target.classList.add('active'); }
-                if (sectionId === 'dashboard-manutencao') carregarDashboardM();
-                else if (sectionId === 'requisicoes-manutencao') renderizarRequisicoesM();
-                else if (sectionId === 'aprovacoes-manutencao') renderizarAprovacoesM();
-                else if (sectionId === 'relatorios-manutencao') atualizarRelatoriosM();
-            }
-            function abrirNovaRequisicao() { abrirModal('modalNovaRequisicaoManutencao'); }
-            function renderizarRequisicoesM() {
-                let filtradas = reqs;
-                if (filtroStatusM !== 'all') filtradas = filtradas.filter(r => r.status === filtroStatusM);
-                if (filtroSearchM) { const search = filtroSearchM.toLowerCase(); filtradas = filtradas.filter(r => r.codigo.toLowerCase().includes(search) || r.equipamento.toLowerCase().includes(search)); }
-                filtradas.sort((a, b) => new Date(b.data) - new Date(a.data));
-                const start = (paginaM - 1) * 10, itens = filtradas.slice(start, start + 10), totalPag = Math.ceil(filtradas.length / 10);
-                document.getElementById('manutencaoRequisicoesCount').textContent = `${filtradas.length} registos`;
-                const tbody = document.getElementById('manutencaoCorpoTabela');
-                tbody.innerHTML = '';
-                if (itens.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">Nenhuma requisição encontrada.</td></tr>'; }
-                else { itens.forEach(req => { const row = tbody.insertRow(); row.insertCell(0).innerHTML = `<strong>${req.codigo}</strong>`; row.insertCell(1).innerHTML = req.equipamento; row.insertCell(2).innerHTML = `<span class="type-badge type-${req.tipo}">${tipoTextoM(req)}</span>`; row.insertCell(3).innerHTML = `<span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span>`; row.insertCell(4).innerHTML = formatarMoedaM(req.valorTotal); row.insertCell(5).innerHTML = renderAnexosM(req); row.insertCell(6).innerHTML = getAcoesM(req); }); }
-                const pagDiv = document.getElementById('manutencaoPaginacao'); pagDiv.innerHTML = '';
-                if (totalPag > 1) { for (let i = 1; i <= totalPag; i++) { const btn = document.createElement('button'); btn.className = 'pagina-btn'; btn.innerText = i; if (i === paginaM) btn.classList.add('active'); btn.onclick = () => { paginaM = i; renderizarRequisicoesM(); }; pagDiv.appendChild(btn); } }
-                atualizarKPIsM();
-            }
-            function renderAnexosM(req) {
-                let html = '';
-                if (req.anexos && req.anexos.length > 0) { html += `<div class="anexos-list">`; req.anexos.forEach((a, idx) => { const urlAttr = a.url ? ` data-url="${a.url}"` : ''; html += `<span class="anexo-tag" onclick="manutencaoApp.visualizarAnexo('${req.id}', ${idx})"${urlAttr}><i class="fas fa-paperclip"></i> ${a.nome}</span>`; }); html += `</div>`; }
-                if (req.notaDespesa) html += `<span class="anexo-tag" style="background:#e8f5e9;border-color:#a5d6a7;" onclick="manutencaoApp.visualizarNotaDespesa('${req.id}')"><i class="fas fa-file-invoice"></i> Nota Despesa</span>`;
-                return html || '<span style="color:#ccc;font-size:12px;">-</span>';
-            }
-            function getAcoesM(req) {
-                let btns = `<button class="btn-small btn-view" onclick="event.stopPropagation();manutencaoApp.abrirDetalhes('${req.id}')"><i class="fas fa-eye"></i></button>`;
-                if ((usuarioAtual.perfil === 'Recrutador' || usuarioAtual.perfil === 'Manutenção') && req.status === 'pendente') { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirAvaliacao('${req.id}')" style="background:var(--success);"><i class="fas fa-clipboard-check"></i> Avaliar</button>`; }
-                if (usuarioAtual.perfil === 'Consumíveis' && req.status === 'aguardando_consumiveis') { if (req.opcaoResolucao === 'transferencia') { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirConsumiveisAutorizacao('${req.id}')"><i class="fas fa-check-circle"></i> Autorizar</button>`; } else if (req.opcaoResolucao === 'precisa_comprar') { btns += `<button class="btn-small btn-warning" onclick="event.stopPropagation();manutencaoApp.abrirConsumiveisDespesas('${req.id}')"><i class="fas fa-file-invoice"></i> Despesas</button>`; } }
-                if (usuarioAtual.perfil === 'Controlo de Gestão' && req.status === 'aguardando_cg') { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirCG('${req.id}')"><i class="fas fa-check"></i> Aprovar</button>`; }
-                if (usuarioAtual.perfil === 'Director Geral' && req.status === 'aguardando_diretor') { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirDiretor('${req.id}')"><i class="fas fa-user-tie"></i> Aprovar</button>`; }
-                if (usuarioAtual.perfil === 'Finanças' && req.status === 'aguardando_financas') { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirFinancas('${req.id}')" style="background:var(--success);"><i class="fas fa-coins"></i> Pagar</button>`; }
-                if ((usuarioAtual.perfil === 'Recrutador' || usuarioAtual.perfil === 'Manutenção') && req.status === 'em_execucao') { btns += `<button class="btn-small btn-warning" onclick="event.stopPropagation();manutencaoApp.abrirExecucao('${req.id}')"><i class="fas fa-tools"></i> Executar</button>`; }
-                if (usuarioAtual.perfil === 'Solicitante' && (req.status === 'aguardando_material' || req.status === 'aguardando_execucao')) { btns += `<button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.abrirConfirmacao('${req.id}')"><i class="fas fa-check-double"></i> Confirmar</button>`; }
-                if (usuarioAtual.perfil === 'Administrador') { btns += `<button class="btn-small btn-reject" onclick="event.stopPropagation();manutencaoApp.excluirRequisicao('${req.id}')"><i class="fas fa-trash"></i></button>`; }
-                return btns;
-            }
-            function renderizarAprovacoesM() {
-                let pendentes = [];
-                if (usuarioAtual.perfil === 'Consumíveis') pendentes = reqs.filter(r => r.status === 'aguardando_consumiveis');
-                else if (usuarioAtual.perfil === 'Controlo de Gestão') pendentes = reqs.filter(r => r.status === 'aguardando_cg');
-                else if (usuarioAtual.perfil === 'Director Geral') pendentes = reqs.filter(r => r.status === 'aguardando_diretor');
-                else if (usuarioAtual.perfil === 'Finanças') pendentes = reqs.filter(r => r.status === 'aguardando_financas');
-                else if (usuarioAtual.perfil === 'Recrutador' || usuarioAtual.perfil === 'Manutenção') pendentes = reqs.filter(r => r.status === 'em_execucao' || r.status === 'pendente');
-                else if (usuarioAtual.perfil === 'Solicitante') pendentes = reqs.filter(r => r.status === 'aguardando_material' || r.status === 'aguardando_execucao');
-                else if (usuarioAtual.perfil === 'Administrador') pendentes = reqs.filter(r => r.status !== 'concluida' && r.status !== 'reprovada');
-                document.getElementById('manutencaoAprovacoesCount').textContent = `${pendentes.length} pendências`;
-                const tbody = document.getElementById('manutencaoCorpoAprovacoes'); tbody.innerHTML = '';
-                if (pendentes.length === 0) { tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">Nenhuma pendência para aprovação.</td></tr>'; return; }
-                pendentes.forEach(req => { const row = tbody.insertRow(); row.insertCell(0).innerHTML = `<strong>${req.codigo}</strong>`; row.insertCell(1).innerHTML = req.equipamento; row.insertCell(2).innerHTML = req.solicitante; let tipoSol = 'Serviço Interno'; if (req.opcaoResolucao === 'transferencia') tipoSol = 'Transferência de Recurso'; else if (req.opcaoResolucao === 'consumo') tipoSol = 'Consumo (Stock Interno)'; else if (req.opcaoResolucao === 'precisa_comprar') tipoSol = 'Compra de Material'; row.insertCell(3).innerHTML = tipoSol; row.insertCell(4).innerHTML = formatarMoedaM(req.valorTransferencia || req.valorConsumo || req.valorTotal || 0); row.insertCell(5).innerHTML = renderAnexosM(req); row.insertCell(6).innerHTML = getAcoesM(req); });
-                atualizarBadgesM();
-            }
-            function carregarDashboardM() {
-                const div = document.getElementById('manutencaoAtividadesRecentes');
-                const recentes = [...reqs].sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 8);
-                div.innerHTML = recentes.map(r => `<div class="activity-item" onclick="manutencaoApp.abrirDetalhes('${r.id}')"><div class="activity-icon"><i class="fas fa-clipboard-list"></i></div><div style="flex:1;"><strong>${r.codigo}</strong> - ${r.equipamento}<br><small style="color:#888;">${getStatusTextM(r.status)} • ${formatarDataM(r.data)}</small></div><span class="status-badge status-${getStatusClassM(r.status)}">${getStatusTextM(r.status)}</span></div>`).join('');
-                atualizarKPIsM();
-            }
-            function atualizarKPIsM() {
-                document.getElementById('manutencaoTotalReq').innerText = reqs.length;
-                document.getElementById('manutencaoTotalPendente').innerText = reqs.filter(r => r.status === 'pendente').length;
-                document.getElementById('manutencaoTotalConsumiveis').innerText = reqs.filter(r => r.status === 'aguardando_consumiveis').length;
-                document.getElementById('manutencaoTotalCG').innerText = reqs.filter(r => r.status === 'aguardando_cg').length;
-                document.getElementById('manutencaoTotalDiretor').innerText = reqs.filter(r => r.status === 'aguardando_diretor').length;
-                document.getElementById('manutencaoTotalFinancas').innerText = reqs.filter(r => r.status === 'aguardando_financas').length;
-                document.getElementById('manutencaoTotalExecucao').innerText = reqs.filter(r => r.status === 'em_execucao').length;
-                document.getElementById('manutencaoTotalConcluidas').innerText = reqs.filter(r => r.status === 'concluida').length;
-                atualizarBadgesM();
-            }
-            function atualizarBadgesM() {
-                const pendentes = reqs.filter(r => r.status !== 'concluida' && r.status !== 'reprovada').length;
-                document.getElementById('manutencaoTotalBadge').innerText = pendentes;
-                let aprovPendentes = 0;
-                if (usuarioAtual.perfil === 'Consumíveis') aprovPendentes = reqs.filter(r => r.status === 'aguardando_consumiveis').length;
-                else if (usuarioAtual.perfil === 'Controlo de Gestão') aprovPendentes = reqs.filter(r => r.status === 'aguardando_cg').length;
-                else if (usuarioAtual.perfil === 'Director Geral') aprovPendentes = reqs.filter(r => r.status === 'aguardando_diretor').length;
-                else if (usuarioAtual.perfil === 'Finanças') aprovPendentes = reqs.filter(r => r.status === 'aguardando_financas').length;
-                else if (usuarioAtual.perfil === 'Recrutador' || usuarioAtual.perfil === 'Manutenção') aprovPendentes = reqs.filter(r => r.status === 'em_execucao' || r.status === 'pendente').length;
-                else if (usuarioAtual.perfil === 'Solicitante') aprovPendentes = reqs.filter(r => r.status === 'aguardando_material' || r.status === 'aguardando_execucao').length;
-                else if (usuarioAtual.perfil === 'Administrador') aprovPendentes = reqs.filter(r => r.status !== 'concluida' && r.status !== 'reprovada').length;
-                document.getElementById('manutencaoAprovacoesBadge').innerText = aprovPendentes;
-            }
-            function atualizarRelatoriosM() {
-                const total = reqs.length, concluidas = reqs.filter(r => r.status === 'concluida').length, pendentes = reqs.filter(r => r.status !== 'concluida' && r.status !== 'reprovada').length;
-                let valorTotal = 0;
-                reqs.forEach(r => { valorTotal += (r.valorTotal || 0); });
-                document.getElementById('manutencaoRelTotal').innerText = total;
-                document.getElementById('manutencaoRelConcluidas').innerText = concluidas;
-                document.getElementById('manutencaoRelPendentes').innerText = pendentes;
-                document.getElementById('manutencaoRelValorTotal').innerHTML = formatarMoedaM(valorTotal);
-            }
-            function filtrarRequisicoesM() { filtroStatusM = document.getElementById('manutencaoFilterStatus').value; filtroSearchM = document.getElementById('manutencaoFilterSearch').value; paginaM = 1; renderizarRequisicoesM(); }
-            function limparFiltrosM() { document.getElementById('manutencaoFilterStatus').value = 'all'; document.getElementById('manutencaoFilterSearch').value = ''; filtroStatusM = 'all'; filtroSearchM = ''; paginaM = 1; renderizarRequisicoesM(); }
-            function filtrarPorStatusM(status) { filtroStatusM = status; const statusSelect = document.getElementById('manutencaoFilterStatus'); if (statusSelect) statusSelect.value = status; const searchInput = document.getElementById('manutencaoFilterSearch'); if (searchInput) searchInput.value = ''; paginaM = 1; renderizarRequisicoesM(); mudarSecao('requisicoes-manutencao'); }
-            async function salvarManutencaoNoSharePoint(req) {
-                try {
-                    const token = await getSharePointToken();
-                    const siteId = await getSiteId();
-                    const fields = { "Title": req.codigo, "Codigo": req.codigo, "Equipamento": req.equipamento, "Local": req.local || "", "Typo": (req.tipo || '') + '|' + (req.categoria || ''), "Descricao": req.descricao, "Status": req.status, "Solicitante": req.solicitante, "SolicitanteEmail": req.email || "", "DataCriacao": req.data || new Date().toISOString(), "Diagnostico": req.diagnostico || "", "OpcaoResolucao": req.opcaoResolucao || "", "OrigemRecurso": req.origemRecurso || "", "DetalhesTransferencia": req.detalhesTransferencia || "", "ValorTransferencia": req.valorTransferencia || 0, "DetalhesConsumo": req.detalhesConsumo || "", "ValorConsumo": req.valorConsumo || 0, "Fornecedor": req.fornecedor || "", "DescricaoCompra": req.descricaoCompra || "", "ValorCompra": req.valorCompra || 0, "ValorTotal": req.valorTotal || 0, "RelatorioExecucao": req.relatorioExecucao || "", "DataExecucao": req.dataExecucao || null, "TecnicoResponsavel": req.tecnicoResponsavel || "", "DataConclusao": req.dataConclusao || null, "Anexoss": JSON.stringify(req.anexos || []), "Historico": JSON.stringify(req.historico || []), "NotaDespesa": JSON.stringify(req.notaDespesa || null), "ParecerCG": req.parecerCG || "", "ParecerDiretor": req.parecerDiretor || "", "DataPagamento": req.dataPagamento || null, "Comprovativo": req.comprovativo || "" };
-                    const filterUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items?expand=fields&$filter=fields/Title eq '${req.codigo}'`;
-                    const checkResponse = await fetch(filterUrl, { headers: { 'Authorization': `Bearer ${token}` } });
-                    let existingItem = null;
-                    if (checkResponse.ok) { const data = await checkResponse.json(); if (data.value && data.value.length > 0) existingItem = data.value[0]; }
-                    if (existingItem) { const updateUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items/${existingItem.id}/fields`; const updateResponse = await fetch(updateUrl, { method: 'PATCH', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify(fields) }); if (!updateResponse.ok) throw new Error(`Erro ao atualizar: ${updateResponse.status}`); }
-                    else { const createUrl = `https://graph.microsoft.com/v1.0/sites/${siteId}/lists/${SHAREPOINT_CONFIG.listaManutencoes}/items`; const createResponse = await fetch(createUrl, { method: 'POST', headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ fields }) }); if (!createResponse.ok) throw new Error(`Erro ao criar: ${createResponse.status}`); const newItem = await createResponse.json(); req.id = newItem.id; }
-                    return true;
-                } catch (error) { console.error('❌ Erro ao salvar manutenção no SharePoint:', error); return false; }
-            }
-            async function novaRequisicaoM(e) {
-                e.preventDefault();
-                const tipo = document.getElementById('manutencaoSolicitacao').value;
-                const categoria = document.getElementById('manutencaoCategoria').value;
-                const equipamento = document.getElementById('manutencaoEquipamento').value.trim();
-                const local = document.getElementById('manutencaoLocal').value;
-                const descricao = document.getElementById('manutencaoDescricao').value.trim();
-                if (!tipo || !categoria || !equipamento || !local || !descricao) { notificarM('Preencha todos os campos obrigatórios!', 'error'); return; }
-                const nova = { id: String(nextIdM++), codigo: gerarCodigoM(), tipo, categoria, equipamento, local, descricao, status: 'pendente', data: new Date().toISOString(), solicitante: usuarioAtual.nome, email: usuarioAtual.email, anexos: requisicaoAnexoM ? [{ nome: requisicaoAnexoM.name, data: requisicaoAnexoM.data }] : [], historico: [{ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Requisição criada' }], notaDespesa: null, valorTotal: 0, diagnostico: '', opcaoResolucao: '', origemRecurso: '', detalhesTransferencia: '', valorTransferencia: 0, detalhesConsumo: '', valorConsumo: 0, fornecedor: '', descricaoCompra: '', valorCompra: 0, relatorioExecucao: '', dataExecucao: null, tecnicoResponsavel: '', dataConclusao: null, parecerCG: '', parecerDiretor: '', dataPagamento: null, comprovativo: '' };
-                await salvarManutencaoNoSharePoint(nova);
-                reqs.unshift(nova); salvarM();
-                fecharModal('modalNovaRequisicaoManutencao');
-                document.getElementById('formNovaRequisicaoManutencao').reset();
-                requisicaoAnexoM = null;
-                document.getElementById('requisicaoManutencaoFileList').innerHTML = '';
-                renderizarRequisicoesM(); carregarDashboardM();
-                notificarM(`✅ Requisição ${nova.codigo} criada!`, 'success');
-            }
-            async function abrirAvaliacaoM(id) {
-                const diagnostico = prompt('Digite o diagnóstico da avaria:'); if (!diagnostico) return;
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const opcao = prompt('Selecione a opção de resolução:\n1 - Técnico tem material\n2 - Transferência de recurso\n3 - Consumo de stock interno\n4 - Precisa comprar');
-                if (!opcao) return;
-                const opcaoMap = { '1': 'com_material', '2': 'transferencia', '3': 'consumo', '4': 'precisa_comprar' };
-                const opcaoSelecionada = opcaoMap[opcao]; if (!opcaoSelecionada) { notificarM('Opção inválida!', 'error'); return; }
-                req.diagnostico = diagnostico;
-                req.opcaoResolucao = opcaoSelecionada;
-                if (opcaoSelecionada === 'com_material') { req.status = 'em_execucao'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Técnico tem material, irá executar o serviço directamente' }); }
-                else if (opcaoSelecionada === 'transferencia') { req.origemRecurso = prompt('Digite a origem do recurso:') || 'N/A'; req.detalhesTransferencia = prompt('Digite os detalhes da transferência:') || 'N/A'; req.valorTransferencia = parseFloat(prompt('Digite o valor estimado:') || 0); req.status = 'aguardando_consumiveis'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Solicitação de transferência de recurso.' }); }
-                else if (opcaoSelecionada === 'consumo') { req.detalhesConsumo = prompt('Digite os detalhes do consumo:') || 'N/A'; req.valorConsumo = parseFloat(prompt('Digite o valor estimado:') || 0); req.status = 'aguardando_cg'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Solicitação de consumo de stock interno.' }); }
-                else if (opcaoSelecionada === 'precisa_comprar') { req.fornecedor = prompt('Digite o fornecedor:') || 'N/A'; req.descricaoCompra = prompt('Digite a descrição do material a comprar:') || 'N/A'; req.valorCompra = parseFloat(prompt('Digite o valor estimado:') || 0); req.status = 'aguardando_consumiveis'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Solicitação de compra.' }); }
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirConsumiveisAutorizacaoM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const decisao = confirm(`Autorizar a transferência de recurso para a requisição ${req.codigo}?`);
-                const comentario = prompt('Digite um comentário (opcional):') || 'Autorizado';
-                if (decisao) { req.status = 'em_execucao'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Consumíveis autorizou: ${comentario}` }); notificarM('✅ Autorização concedida!', 'success'); }
-                else { req.status = 'reprovada'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Consumíveis reprovou: ${comentario}` }); notificarM('❌ Requisição reprovada.', 'error'); }
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirConsumiveisDespesasM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const fornecedor = prompt('Digite o nome do fornecedor:') || 'N/A';
-                const descricaoItem = prompt('Digite a descrição do item:') || 'N/A';
-                const quantidade = parseFloat(prompt('Digite a quantidade:') || 1);
-                const valorUnitario = parseFloat(prompt('Digite o valor unitário:') || 0);
-                const total = quantidade * valorUnitario;
-                req.notaDespesa = { fornecedor, data: new Date().toISOString().slice(0, 10), tipoPagamento: 'proforma', itens: [{ desc: descricaoItem, qtd: quantidade, preco: valorUnitario, total }], valorTotal: total, motivo: 'Compra de material', assinatura: usuarioAtual.nome, pagamentoStatus: 'Pendente' };
-                req.fornecedor = fornecedor; req.valorTotal = total; req.status = 'aguardando_cg';
-                req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Registo de despesas: ${req.fornecedor}, ${formatarMoedaM(req.valorTotal)}` });
-                notificarM('✅ Despesas registadas.', 'success');
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirCGM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const decisao = confirm(`Aprovar a requisição ${req.codigo}?`);
-                const parecer = prompt('Digite um parecer:') || 'Aprovado';
-                if (decisao) { req.status = 'aguardando_diretor'; req.parecerCG = parecer; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Controlo Gestão aprovou.' }); notificarM('✅ Enviado para o Director Geral.', 'success'); }
-                else { req.status = 'reprovada'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Reprovou: ${parecer}` }); notificarM('❌ Requisição reprovada.', 'error'); }
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirDiretorM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const decisao = confirm(`Aprovar a requisição ${req.codigo}?`);
-                const parecer = prompt('Digite um parecer:') || 'Aprovado';
-                if (decisao) { req.status = 'aguardando_financas'; req.parecerDiretor = parecer; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Director aprovou.' }); notificarM('✅ Aguardando pagamento.', 'success'); }
-                else { req.status = 'reprovada'; req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Reprovou: ${parecer}` }); notificarM('❌ Requisição reprovada.', 'error'); }
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirFinancasM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const status = confirm(`Confirmar pagamento da requisição ${req.codigo}?`);
-                const comprovativo = prompt('Número do comprovativo:') || 'N/A';
-                if (status) { req.status = 'em_execucao'; req.dataPagamento = new Date().toISOString().slice(0, 10); req.comprovativo = comprovativo; if (req.notaDespesa) { req.notaDespesa.pagamentoStatus = 'Pago'; req.notaDespesa.comprovativo = comprovativo; req.notaDespesa.dataPagamento = req.dataPagamento; } req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Pagamento confirmado.` }); notificarM('✅ Pagamento confirmado!', 'success'); }
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirExecucaoM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const relatorio = prompt('Digite o relatório de execução:'); if (!relatorio) { notificarM('Relatório obrigatório!', 'error'); return; }
-                req.relatorioExecucao = relatorio; req.dataExecucao = new Date().toISOString().slice(0, 10); req.tecnicoResponsavel = usuarioAtual.nome; req.status = 'aguardando_material';
-                req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: 'Serviço executado.' });
-                notificarM('✅ Serviço executado!', 'success');
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            async function abrirConfirmacaoM(id) {
-                const req = reqs.find(r => r.id === id); if (!req) return;
-                const confirmMaterial = confirm(`O MATERIAL foi entregue conforme esperado para ${req.codigo}?`);
-                const confirmExecucao = confirm(`A EXECUÇÃO foi realizada com sucesso para ${req.codigo}?`);
-                if (!confirmMaterial || !confirmExecucao) { req.status = 'reprovada'; notificarM('❌ Requisição reprovada.', 'error'); }
-                else { req.status = 'concluida'; req.dataConclusao = new Date().toISOString(); notificarM('🎉 REQUISIÇÃO CONCLUÍDA!', 'success'); }
-                req.historico.push({ data: new Date().toISOString(), usuario: usuarioAtual.nome, acao: `Material=${confirmMaterial?'OK':'NOK'}, Execução=${confirmExecucao?'OK':'NOK'}` });
-                await salvarManutencaoNoSharePoint(req);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-            }
-            function visualizarAnexoM(reqId, idx) {
-                const req = reqs.find(r => r.id === reqId); if (!req || !req.anexos || !req.anexos[idx]) return;
-                const anexo = req.anexos[idx];
-                if (anexo.url) { window.open(anexo.url, '_blank'); return; }
-                if (anexo.data && anexo.data.startsWith('data:')) { const win = window.open('', '_blank'); if (!win) { mostrarNotificacao('⚠️ Bloqueio de pop-up.', 'warning'); return; } win.document.write(`<iframe src="${anexo.data}" style="width:100%;height:100vh;border:none;"></iframe>`); win.document.title = anexo.nome; return; }
-            }
-            function visualizarNotaDespesaM(reqId) {
-                const req = reqs.find(r => r.id === reqId); if (!req || !req.notaDespesa) return;
-                const notaDiv = document.getElementById('notaConteudoManutencao');
-                const nd = req.notaDespesa;
-                const itensHtml = (nd.itens || []).map(i => `<tr><td>${i.desc}</td><td style="text-align:center">${i.qtd}</td><td style="text-align:right">${formatarMoedaM(i.preco)}</td><td style="text-align:right">${formatarMoedaM(i.total)}</td></tr>`).join('');
-                const html = `<table style="width:100%"><tr><td style="width:140px"><strong>Nº Requisição:</strong></td><td>${req.codigo}</td></tr><tr><td><strong>Data Emissão:</strong></td><td>${formatarDataM(nd.data || new Date())}</td></tr><tr><td><strong>Solicitante:</strong></td><td>${req.solicitante}</td></tr><tr><td><strong>Equipamento:</strong></td><td>${req.equipamento}</td></tr><tr><td><strong>Fornecedor:</strong></td><td>${nd.fornecedor || 'N/A'}</td></tr></table><h3>Detalhes da Despesa</h3><table class="nota-itens"><thead><tr><th>Descrição</th><th style="width:60px">Qtd</th><th style="width:120px">Valor Unit.</th><th style="width:120px">Total</th></tr></thead><tbody>${itensHtml || '<tr><td colspan="4">Nenhum item</td></tr>'}</tbody><tfoot><tr style="background:#f0f0f0"><td colspan="3" style="text-align:right"><strong>TOTAL</strong></td><td style="text-align:right;font-size:18px"><strong>${formatarMoedaM(nd.valorTotal)}</strong></td></tr></tfoot></table><p><strong>Motivo:</strong> ${nd.motivo || 'N/A'}</p><p><strong>Status Pagamento:</strong> ${nd.pagamentoStatus || 'Pendente'}</p>`;
-                notaDiv.innerHTML = html;
-                document.getElementById('notaDespesaManutencao').style.display = 'block';
-            }
-            function abrirDetalhesM(id) {
-                const req = reqs.find(r => r.id === id);
-                if (!req) return;
-                let html = `<div class="req-detalhes-grid"><div><span class="label">Código</span><div class="value"><strong>${req.codigo}</strong></div></div><div><span class="label">Estado</span><div class="value"><span class="status-badge status-${getStatusClassM(req.status)}">${getStatusTextM(req.status)}</span></div></div><div><span class="label">Equipamento</span><div class="value">${req.equipamento}</div></div><div><span class="label">Local</span><div class="value">${req.local || 'N/A'}</div></div><div><span class="label">Tipo</span><div class="value"><span class="type-badge type-${req.tipo}">${tipoTextoM(req)}</span></div></div><div><span class="label">Solicitante</span><div class="value">${req.solicitante}</div></div><div><span class="label">Data</span><div class="value">${formatarDataHoraM(req.data)}</div></div><div style="grid-column:1/-1;"><span class="label">Descrição</span><div class="value">${req.descricao}</div></div>`;
-                if (req.diagnostico) html += `<div style="grid-column:1/-1;"><span class="label">Diagnóstico</span><div class="value">${req.diagnostico}</div></div>`;
-                if (req.valorTotal) html += `<div><span class="label">Valor Total</span><div class="value"><strong>${formatarMoedaM(req.valorTotal)}</strong></div></div>`;
-                if (req.relatorioExecucao) html += `<div style="grid-column:1/-1;"><span class="label">Relatório Execução</span><div class="value">${req.relatorioExecucao}</div></div>`;
-                html += `</div><div style="margin-top:16px;"><span class="label">Anexos</span><div style="margin-top:4px;">${renderAnexosM(req)}</div></div><div style="margin-top:16px;"><span class="label">Histórico</span><div style="margin-top:4px;max-height:200px;overflow-y:auto;">${(req.historico || []).slice().reverse().map(h => `<div class="historico-item"><span class="h-data">${formatarDataHoraM(h.data)}</span> - <strong>${h.usuario}</strong>: ${h.acao}</div>`).join('')}</div></div><div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">${getAcoesM(req)}</div>`;
-                document.getElementById('manutencaoDetalhesConteudo').innerHTML = html;
-                abrirModal('modalDetalhesManutencao');
-            }
-            function excluirRequisicaoM(id) {
-                if (!confirm('Excluir permanentemente?')) return;
-                reqs = reqs.filter(r => r.id !== id);
-                salvarM(); renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM();
-                notificarM('Requisição excluída.', 'info');
-            }
-            function exportarDadosM() {
-                const data = { requisicoes: reqs, exportedAt: new Date().toISOString(), version: '8.0' };
-                const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url; a.download = `kero_backup_${new Date().toISOString().slice(0,10)}.json`; a.click();
-                URL.revokeObjectURL(url);
-                notificarM('✅ Dados exportados!', 'success');
-            }
-            function exportarPDFM() { notificarM('📄 Relatório PDF gerado!', 'success'); }
-            function exportarExcelM() {
-                if (!reqs.length) { notificarM('Sem dados para exportar.', 'warning'); return; }
-                const sol = { manutencao: 'Manutenção', materiais: 'Materiais', corretiva: 'Correctiva', preventiva: 'Preventiva' };
-                const dt = v => v ? formatarDataM(v) : '';
-                const cab = ['Código','Data','Solicitação de Serviço','Tipo','Equipamento','Local','Descrição','Estado','Solicitante','Email','Diagnóstico','Opção de Resolução','Origem do Recurso','Detalhes Transferência','Valor Transferência (KZ)','Detalhes Consumo','Valor Consumo (KZ)','Fornecedor','Descrição Compra','Valor Compra (KZ)','Valor Total (KZ)','Relatório Execução','Data Execução','Técnico','Data Conclusão','Parecer CG','Parecer Director','Data Pagamento','Comprovativo','Anexos'];
-                const linhas = reqs.map(r => [r.codigo, dt(r.data), sol[r.tipo] || r.tipo || '', r.categoria || '', r.equipamento, r.local, r.descricao, getStatusTextM(r.status), r.solicitante, r.email, r.diagnostico, r.opcaoResolucao, r.origemRecurso, r.detalhesTransferencia, r.valorTransferencia || 0, r.detalhesConsumo, r.valorConsumo || 0, r.fornecedor, r.descricaoCompra, r.valorCompra || 0, r.valorTotal || 0, r.relatorioExecucao, dt(r.dataExecucao), r.tecnicoResponsavel, dt(r.dataConclusao), r.parecerCG, r.parecerDiretor, dt(r.dataPagamento), r.comprovativo, (r.anexos || []).map(a => a.nome).join('; ')]);
-                const hist = [['Código','Data/Hora','Utilizador','Ação']];
-                const itens = [['Código','Fornecedor','Descrição','Qtd','Valor Unit. (KZ)','Total (KZ)']];
-                reqs.forEach(r => {
-                    (r.historico || []).forEach(h => hist.push([r.codigo, formatarDataHoraM(h.data), h.usuario, h.acao]));
-                    ((r.notaDespesa && r.notaDespesa.itens) || []).forEach(i => itens.push([r.codigo, r.notaDespesa.fornecedor || '', i.desc, i.qtd, i.preco, i.total]));
-                });
-                const wb = XLSX.utils.book_new();
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...linhas]), 'Requisições');
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(hist), 'Histórico');
-                XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(itens), 'Itens de Despesa');
-                XLSX.writeFile(wb, `manutencao_${new Date().toISOString().slice(0,10)}.xlsx`);
-                notificarM('📊 Excel exportado com todos os dados!', 'success');
-            }
-            function setupDropzoneM(dropId, inputId, listId, setter) {
-                const drop = document.getElementById(dropId), input = document.getElementById(inputId), list = document.getElementById(listId);
-                if (!drop || !input) return;
-                drop.addEventListener('click', () => input.click());
-                input.addEventListener('change', e => {
-                    if (e.target.files[0]) {
-                        const reader = new FileReader();
-                        reader.onload = ev => { setter({ name: e.target.files[0].name, data: ev.target.result }); if (list) list.innerHTML = `<div class="file-item"><span><i class="fas fa-file"></i> ${e.target.files[0].name}</span><span class="file-remove" onclick="this.parentElement.remove();setter(null);">✕</span></div>`; };
-                        reader.readAsDataURL(e.target.files[0]);
-                    }
-                });
-            }
-            async function inicializarM() {
-                carregarM();
-                await carregarRequisicoesManutencaoDoSharePoint();
-                carregarStock();
-                document.querySelectorAll('#manutencaoSection .section').forEach(s => s.classList.remove('active'));
-                const dashSection = document.getElementById('section-dashboard-manutencao');
-                if (dashSection) dashSection.classList.add('active');
-                document.querySelectorAll('.sidebar-manutencao .menu li').forEach(li => {
-                    li.removeEventListener('click', li._clickHandler);
-                    const handler = function(e) { const section = this.dataset.section; if (section) mudarSecao(section, this); };
-                    li._clickHandler = handler;
-                    li.addEventListener('click', handler);
-                });
-                renderizarRequisicoesM(); renderizarAprovacoesM(); carregarDashboardM(); atualizarRelatoriosM(); atualizarBadgesM();
-                document.getElementById('formNovaRequisicaoManutencao').addEventListener('submit', novaRequisicaoM);
-                const btnNova = document.getElementById('btnNovaRequisicaoManutencao');
-                if (btnNova) { btnNova.removeEventListener('click', btnNova._clickHandler); const handler = function(e) { e.preventDefault(); abrirModal('modalNovaRequisicaoManutencao'); }; btnNova._clickHandler = handler; btnNova.addEventListener('click', handler); }
-                const statusSelect = document.getElementById('manutencaoFilterStatus');
-                if (statusSelect && statusSelect.options.length <= 1) { const statuses = ['all', 'pendente', 'aguardando_consumiveis', 'aguardando_cg', 'aguardando_diretor', 'aguardando_financas', 'em_execucao', 'aguardando_material', 'aguardando_execucao', 'concluida', 'reprovada']; statuses.forEach(s => { const opt = document.createElement('option'); opt.value = s; opt.innerText = getStatusTextM(s); statusSelect.appendChild(opt); }); }
-                document.getElementById('manutencaoFilterSearch').addEventListener('keyup', (e) => { if (e.key === 'Enter') filtrarRequisicoesM(); });
-                setupDropzoneM('dropzoneRequisicaoManutencao', 'requisicaoManutencaoFileInput', 'requisicaoManutencaoFileList', (val) => requisicaoAnexoM = val);
-                document.getElementById('modalStock').addEventListener('click', function(e) { if (e.target === this) fecharModal('modalStock'); });
-                notificarM(`👋 Bem-vindo ao módulo Manutenção, ${usuarioAtual.nome}!`, 'success');
-            }
-            return { inicializar: inicializarM, filtrarRequisicoes: filtrarRequisicoesM, limparFiltros: limparFiltrosM, filtrarPorStatus: filtrarPorStatusM, abrirAvaliacao: abrirAvaliacaoM, abrirConsumiveisAutorizacao: abrirConsumiveisAutorizacaoM, abrirConsumiveisDespesas: abrirConsumiveisDespesasM, abrirCG: abrirCGM, abrirDiretor: abrirDiretorM, abrirFinancas: abrirFinancasM, abrirExecucao: abrirExecucaoM, abrirConfirmacao: abrirConfirmacaoM, abrirDetalhes: abrirDetalhesM, visualizarAnexo: visualizarAnexoM, visualizarNotaDespesa: visualizarNotaDespesaM, exportarPDF: exportarPDFM, exportarExcel: exportarExcelM, exportarDados: exportarDadosM, excluirRequisicao: excluirRequisicaoM, abrirNovaRequisicao, abrirStock, filtrarStock, limparFiltroStock, imprimirStock, mudarSecao, carregarDashboardM, renderizarRequisicoesM, renderizarAprovacoesM, atualizarRelatoriosM };
-        })();
+            hist(x, `${mat ? 'Materiais' : 'Director de Manutenção'} definiu: ${RES[res]}. ${diag}${compra ? ` · Valor ${moeda(total)} → Controlo de Gestão` : ' → Em execução'}`);
+        });
+        if (!ok) return false;
+        pos(r, 'Requisição atualizada');
+    });
+    tgl();
+}
+
+/* 2) Controlo de Gestão / Director / Finanças */
+function decisao(id, f) {
+    const r = achar(id); if (!r || fase(r) !== f || !podeAgir(r)) return;
+    const fin = f === 'financas';
+    const tit = { cg: 'Controlo de Gestão', diretor: 'Director Geral', financas: 'Finanças — Pagamento' }[f];
+    const corpo = resumo(r) +
+        `<div class="form-group"><label>Decisão *</label><select id="amDec" class="form-control"><option value="sim">${fin ? 'Confirmar pagamento' : 'Aprovar'}</option><option value="nao">Reprovar</option></select></div>` +
+        (fin ? `<div class="form-group"><label>Nº do comprovativo *</label><input id="amComp" class="form-control"></div>` : '') +
+        `<div class="form-group"><label>Parecer (obrigatório se reprovar)</label><textarea id="amParecer" class="form-control" rows="3"></textarea></div>`;
+    dlg(tit, corpo, 'Confirmar', async () => {
+        const aprovar = val('amDec') === 'sim', par = val('amParecer').trim(), comp = val('amComp').trim();
+        if (!aprovar && !par) { aviso('Indique o motivo da reprovação.'); return false; }
+        if (aprovar && fin && !comp) { aviso('Indique o nº do comprovativo.'); return false; }
+        const ok = await mutar(r, x => {
+            if (!aprovar) { x.status = 'reprovada'; hist(x, `${tit} reprovou: ${par}`); return; }
+            if (f === 'cg') { x.parecerCG = par || 'Aprovado'; x.status = 'aguardando_diretor'; hist(x, `Controlo de Gestão aprovou. ${par}`); }
+            if (f === 'diretor') { x.parecerDiretor = par || 'Aprovado'; x.status = 'aguardando_financas'; hist(x, `Director aprovou. ${par}`); }
+            if (f === 'financas') { x.dataPagamento = hoje(); x.comprovativo = comp; if (x.notaDespesa) { x.notaDespesa.pagamentoStatus = 'Pago'; x.notaDespesa.comprovativo = comp; x.notaDespesa.dataPagamento = x.dataPagamento; } x.status = 'em_execucao'; hist(x, `Pagamento confirmado (comprovativo ${comp}). ${par}`); }
+        });
+        if (!ok) return false;
+        pos(r, 'Requisição atualizada');
+    });
+}
+const abrirCG = id => decisao(id, 'cg'), abrirDiretor = id => decisao(id, 'diretor'), abrirFinancas = id => decisao(id, 'financas');
+
+/* 3) Execução → Finalizado */
+function abrirExecucao(id) {
+    const r = achar(id); if (!r || fase(r) !== 'execucao' || !podeAgir(r)) return;
+    const corpo = resumo(r) + `<div class="form-group"><label>Relatório de execução *</label><textarea id="amRel" class="form-control" rows="4"></textarea></div><div class="form-group"><label>Executado por (equipa / prestador)</label><input id="amTec" class="form-control" value="${esc(usuarioAtual.nome)}"></div>`;
+    dlg('Registar execução', corpo, 'Marcar como Finalizado', async () => {
+        const rel = val('amRel').trim(); if (!rel) { aviso('O relatório é obrigatório.'); return false; }
+        const ok = await mutar(r, x => { x.relatorioExecucao = rel; x.dataExecucao = hoje(); x.tecnicoResponsavel = val('amTec').trim() || usuarioAtual.nome; x.status = 'aguardando_execucao'; hist(x, 'Serviço executado — a aguardar confirmação do requisitante.'); });
+        if (!ok) return false;
+        pos(r, 'Serviço executado — confirme a resolução');
+    });
+}
+
+/* 4) Confirmação do requisitante */
+function abrirConfirmacao(id) {
+    const r = achar(id); if (!r || fase(r) !== 'confirmar' || !podeAgir(r)) return;
+    const corpo = resumo(r) + (r.relatorioExecucao ? `<div style="font-size:13px;margin-bottom:12px"><b>Relatório de execução:</b> ${esc(r.relatorioExecucao)}</div>` : '') +
+        `<div class="form-group"><label>O serviço foi solucionado? *</label><select id="amSol" class="form-control"><option value="">Selecione</option><option value="sim">Sim, está resolvido</option><option value="nao">Não, continua por resolver</option></select></div><div class="form-group"><label>Comentário (obrigatório se não estiver resolvido)</label><textarea id="amObs" class="form-control" rows="3"></textarea></div>`;
+    dlg('Confirmar resolução', corpo, 'Submeter', async () => {
+        const s = val('amSol'), obs = val('amObs').trim();
+        if (!s) { aviso('Indique se o serviço foi solucionado.'); return false; }
+        if (s === 'nao' && !obs) { aviso('Explique o que continua por resolver.'); return false; }
+        const ok = await mutar(r, x => {
+            if (s === 'sim') { x.status = 'concluida'; x.dataConclusao = new Date().toISOString(); hist(x, `Requisitante confirmou que o serviço foi solucionado. ${obs}`); }
+            else { x.status = 'pendente'; hist(x, `Requisitante indicou que NÃO foi solucionado: ${obs} → reaberta para ${eMat(x) ? 'Materiais' : 'o Director de Manutenção'}.`); }
+        });
+        if (!ok) return false;
+        if (s === 'sim') { fecharModal('modalDetalhesManutencao'); refrescar(); mostrarNotificacao(`🎉 ${r.codigo} confirmada!`, 'success'); }
+        else pos(r, 'Requisição reaberta — serviço não solucionado');
+    });
+}
+
+/* ============ CRIAR REQUISIÇÃO ============ */
+function gerarCodigo() {
+    const y = new Date().getFullYear();
+    const m = reqs.reduce((a, r) => { const n = parseInt(String(r.codigo).split('-').pop()); return isNaN(n) ? a : Math.max(a, n); }, 0);
+    return `MAN-${y}-${String(m + 1).padStart(4, '0')}`;
+}
+async function novaRequisicao(e) {
+    e.preventDefault();
+    const tipo = val('manutencaoSolicitacao'), cat = val('manutencaoCategoria'), eq = val('manutencaoEquipamento').trim(), loc = val('manutencaoLocal'), desc = val('manutencaoDescricao').trim();
+    if (!tipo || !cat || !eq || !loc || !desc) { aviso('Preencha todos os campos obrigatórios!'); return; }
+    if (criando) return; criando = true; showLoading();
+    try {
+        const nova = { id: 'tmp-' + Date.now(), codigo: gerarCodigo(), tipo, categoria: cat, equipamento: eq, local: loc, descricao: desc, status: 'pendente', data: new Date().toISOString(), solicitante: usuarioAtual.nome, email: em(), anexos: anexo ? [{ nome: anexo.name, data: anexo.data }] : [], historico: [], notaDespesa: null, valorTotal: 0 };
+        hist(nova, tipo === 'materiais' ? 'Requisição criada — encaminhada para Materiais (Stephanny / Francisco Sandramo).' : 'Requisição criada — encaminhada para o Director de Manutenção.');
+        const res = await spSave(nova);
+        reqs.unshift(nova); salvarLocal();
+        fecharModal('modalNovaRequisicaoManutencao');
+        $('formNovaRequisicaoManutencao').reset(); anexo = null; $('requisicaoManutencaoFileList').innerHTML = '';
+        refrescar();
+        if (res.ok) mostrarNotificacao(`✅ Requisição ${nova.codigo} criada e enviada para ${tipo === 'materiais' ? 'Materiais' : 'o Director de Manutenção'}!`, 'success');
+        else { mostrarNotificacao('⚠️ Criada só neste posto: falhou o SharePoint (' + res.erro.slice(0, 120) + ')', 'warning'); }
+        avisar(nova, 'Nova requisição de ' + (tipo === 'materiais' ? 'Materiais' : 'Manutenção'));
+    } finally { criando = false; hideLoading(); }
+}
+
+/* ============ RENDERIZAÇÃO ============ */
+function acoes(r, semVer) {
+    let h = semVer ? '' : `<button class="btn-small btn-view" onclick="event.stopPropagation();manutencaoApp.abrirDetalhes('${r.id}')"><i class="fas fa-eye"></i></button>`;
+    const f = fase(r);
+    if (f && podeAgir(r)) {
+        const b = { triagem: [eMat(r) ? 'Tratar' : 'Atribuir', 'fa-clipboard-check', 'abrirAvaliacao'], cg: ['Decidir', 'fa-chart-line', 'abrirCG'], diretor: ['Decidir', 'fa-user-tie', 'abrirDiretor'], financas: ['Pagar', 'fa-coins', 'abrirFinancas'], execucao: ['Executar', 'fa-tools', 'abrirExecucao'], confirmar: ['Confirmar', 'fa-check-double', 'abrirConfirmacao'] }[f];
+        h += ` <button class="btn-small btn-approve" onclick="event.stopPropagation();manutencaoApp.${b[2]}('${r.id}')"><i class="fas ${b[1]}"></i> ${b[0]}</button>`;
+    }
+    if (perfil() === 'Administrador') h += ` <button class="btn-small btn-reject" onclick="event.stopPropagation();manutencaoApp.excluirRequisicao('${r.id}')"><i class="fas fa-trash"></i></button>`;
+    return h;
+}
+function anexosHtml(r) {
+    let h = '';
+    if (r.anexos && r.anexos.length) { h += '<div class="anexos-list">'; r.anexos.forEach((a, i) => { h += `<span class="anexo-tag" onclick="event.stopPropagation();manutencaoApp.visualizarAnexo('${r.id}',${i})"><i class="fas fa-paperclip"></i> ${esc(a.nome)}</span>`; }); h += '</div>'; }
+    if (r.notaDespesa) h += `<span class="anexo-tag" style="background:#e8f5e9;border-color:#a5d6a7;" onclick="event.stopPropagation();manutencaoApp.visualizarNotaDespesa('${r.id}')"><i class="fas fa-file-invoice"></i> Nota Despesa</span>`;
+    return h || '<span style="color:#ccc;font-size:12px;">-</span>';
+}
+function kpis() { CARDS.forEach(c => { const e = $(c[0]); if (e) e.textContent = reqs.filter(FILTROS[c[2]][1]).length; }); }
+function badges() {
+    const a = $('manutencaoTotalBadge'); if (a) a.textContent = reqs.filter(FILTROS.abertas[1]).length;
+    const b = $('manutencaoAprovacoesBadge'); if (b) b.textContent = reqs.filter(r => fase(r) && podeAgir(r)).length;
+}
+function renderReqs() {
+    let l = reqs.filter((FILTROS[fStatus] || FILTROS.all)[1]);
+    if (fSearch) { const s = fSearch.toLowerCase(); l = l.filter(r => String(r.codigo).toLowerCase().includes(s) || String(r.equipamento).toLowerCase().includes(s)); }
+    l.sort((a, b) => new Date(b.data) - new Date(a.data));
+    const tot = Math.ceil(l.length / 10) || 1; if (pagina > tot) pagina = tot;
+    const it = l.slice((pagina - 1) * 10, pagina * 10);
+    $('manutencaoRequisicoesCount').textContent = `${l.length} registos`;
+    $('manutencaoCorpoTabela').innerHTML = it.length ? it.map(r => `<tr onclick="manutencaoApp.abrirDetalhes('${r.id}')"><td><strong>${esc(r.codigo)}</strong></td><td>${esc(r.equipamento)}</td><td><span class="type-badge type-${esc(r.tipo)}">${esc(tipoTexto(r))}</span></td><td><span class="status-badge status-${sCls(r.status)}">${esc(statusTexto(r))}</span></td><td>${moeda(r.valorTotal)}</td><td>${anexosHtml(r)}</td><td>${acoes(r)}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">Nenhuma requisição encontrada.</td></tr>';
+    const pg = $('manutencaoPaginacao'); pg.innerHTML = '';
+    if (tot > 1) for (let i = 1; i <= tot; i++) { const b = document.createElement('button'); b.className = 'pagina-btn' + (i === pagina ? ' active' : ''); b.textContent = i; b.onclick = () => { pagina = i; renderReqs(); }; pg.appendChild(b); }
+}
+function renderAprov() {
+    const p = reqs.filter(r => fase(r) && podeAgir(r));
+    $('manutencaoAprovacoesCount').textContent = `${p.length} pendências`;
+    $('manutencaoCorpoAprovacoes').innerHTML = p.length ? p.map(r => `<tr onclick="manutencaoApp.abrirDetalhes('${r.id}')"><td><strong>${esc(r.codigo)}</strong></td><td>${esc(r.equipamento)}</td><td>${esc(r.solicitante)}</td><td>${esc(tipoTexto(r))}<br><small style="color:#888">${esc(statusTexto(r))}</small></td><td>${moeda(r.valorTotal)}</td><td>${anexosHtml(r)}</td><td>${acoes(r, true)}</td></tr>`).join('') : '<tr><td colspan="7" style="text-align:center;color:#999;padding:30px;">Nenhuma pendência para si.</td></tr>';
+}
+function dashboard() {
+    const rec = [...reqs].sort((a, b) => new Date(b.data) - new Date(a.data)).slice(0, 8);
+    $('manutencaoAtividadesRecentes').innerHTML = rec.map(r => `<div class="activity-item" onclick="manutencaoApp.abrirDetalhes('${r.id}')"><div class="activity-icon"><i class="fas fa-clipboard-list"></i></div><div style="flex:1;"><strong>${esc(r.codigo)}</strong> - ${esc(r.equipamento)}<br><small style="color:#888;">${esc(statusTexto(r))} • ${fmtD(r.data)}</small></div><span class="status-badge status-${sCls(r.status)}">${esc(statusTexto(r))}</span></div>`).join('') || '<div style="padding:20px;color:#999;text-align:center">Sem actividade.</div>';
+}
+function relatorios() {
+    $('manutencaoRelTotal').innerText = reqs.length;
+    $('manutencaoRelConcluidas').innerText = reqs.filter(FILTROS.concluida[1]).length;
+    $('manutencaoRelPendentes').innerText = reqs.filter(FILTROS.abertas[1]).length;
+    $('manutencaoRelValorTotal').innerHTML = moeda(reqs.reduce((s, r) => s + (r.valorTotal || 0), 0));
+}
+function refrescar() { renderReqs(); renderAprov(); dashboard(); relatorios(); kpis(); badges(); }
+
+function mudarSecao(sec, el) {
+    document.querySelectorAll('.sidebar-manutencao .menu li').forEach(li => li.classList.toggle('active', el ? li === el : li.dataset.section === sec));
+    document.querySelectorAll('#manutencaoSection .section').forEach(s => s.classList.remove('active'));
+    const t = $('section-' + sec); if (t) t.classList.add('active');
+    refrescar();
+}
+function filtrarPorStatus(k) { fStatus = FILTROS[k] ? k : 'all'; $('manutencaoFilterStatus').value = fStatus; $('manutencaoFilterSearch').value = ''; fSearch = ''; pagina = 1; mudarSecao('requisicoes-manutencao'); }
+function filtrarRequisicoes() { fStatus = val('manutencaoFilterStatus') || 'all'; fSearch = val('manutencaoFilterSearch'); pagina = 1; renderReqs(); }
+function limparFiltros() { $('manutencaoFilterStatus').value = 'all'; $('manutencaoFilterSearch').value = ''; fStatus = 'all'; fSearch = ''; pagina = 1; renderReqs(); }
+
+/* ============ DETALHES, ANEXOS, NOTA DE DESPESA ============ */
+function detalhes(id) {
+    const r = achar(id); if (!r) return;
+    const c = (l, v, full) => v ? `<div${full ? ' style="grid-column:1/-1;"' : ''}><span class="label">${l}</span><div class="value">${v}</div></div>` : '';
+    let h = '<div class="req-detalhes-grid">' +
+        c('Código', `<strong>${esc(r.codigo)}</strong>`) + c('Estado', `<span class="status-badge status-${sCls(r.status)}">${esc(statusTexto(r))}</span>`) +
+        c('Equipamento', esc(r.equipamento)) + c('Local', esc(r.local || 'N/A')) +
+        c('Tipo', `<span class="type-badge type-${esc(r.tipo)}">${esc(tipoTexto(r))}</span>`) + c('Solicitante', esc(r.solicitante)) +
+        c('Data', fmtDT(r.data)) + c('Categoria de resolução', esc(RES[r.opcaoResolucao] || '')) +
+        c('Descrição', esc(r.descricao), 1) + c('Diagnóstico', esc(r.diagnostico), 1) +
+        c('Fornecedor / Prestador', esc(r.fornecedor)) + c('Valor Total', r.valorTotal ? `<strong>${moeda(r.valorTotal)}</strong>` : '') +
+        c('Origem do recurso', esc(r.origemRecurso)) + c('Detalhes', esc(r.detalhesTransferencia || r.detalhesConsumo), 1) +
+        c('Parecer CG', esc(r.parecerCG)) + c('Parecer Director', esc(r.parecerDiretor)) + c('Comprovativo de pagamento', esc(r.comprovativo)) +
+        c('Executado por', esc(r.tecnicoResponsavel)) + c('Relatório de execução', esc(r.relatorioExecucao), 1) + '</div>';
+    h += `<div style="margin-top:16px;"><span class="label">Anexos</span><div style="margin-top:4px;">${anexosHtml(r)}</div></div>`;
+    h += `<div style="margin-top:16px;"><span class="label">Histórico</span><div style="margin-top:4px;max-height:220px;overflow-y:auto;">${(r.historico || []).slice().reverse().map(x => `<div class="historico-item"><span class="h-data">${fmtDT(x.data)}</span> - <strong>${esc(x.usuario)}</strong>: ${esc(x.acao)}</div>`).join('')}</div></div>`;
+    const a = acoes(r, true); if (a.trim()) h += `<div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">${a}</div>`;
+    $('manutencaoDetalhesConteudo').innerHTML = h;
+    abrirModal('modalDetalhesManutencao');
+}
+function visualizarAnexo(id, i) {
+    const r = achar(id); if (!r || !r.anexos || !r.anexos[i]) return; const a = r.anexos[i];
+    if (a.url) { window.open(a.url, '_blank'); return; }
+    if (a.data && String(a.data).startsWith('data:')) { const w = window.open('', '_blank'); if (!w) { mostrarNotificacao('⚠️ Bloqueio de pop-up.', 'warning'); return; } w.document.write(`<iframe src="${a.data}" style="width:100%;height:100vh;border:none;"></iframe>`); w.document.title = a.nome; }
+}
+function visualizarNotaDespesa(id) {
+    const r = achar(id); if (!r || !r.notaDespesa) return; const nd = r.notaDespesa;
+    const itens = (nd.itens || []).map(i => `<tr><td>${esc(i.desc)}</td><td style="text-align:center">${i.qtd}</td><td style="text-align:right">${moeda(i.preco)}</td><td style="text-align:right">${moeda(i.total)}</td></tr>`).join('');
+    $('notaConteudoManutencao').innerHTML = `<table style="width:100%"><tr><td style="width:140px"><strong>Nº Requisição:</strong></td><td>${esc(r.codigo)}</td></tr><tr><td><strong>Data Emissão:</strong></td><td>${fmtD(nd.data || new Date())}</td></tr><tr><td><strong>Solicitante:</strong></td><td>${esc(r.solicitante)}</td></tr><tr><td><strong>Equipamento:</strong></td><td>${esc(r.equipamento)}</td></tr><tr><td><strong>Fornecedor:</strong></td><td>${esc(nd.fornecedor || 'N/A')}</td></tr></table><h3>Detalhes da Despesa</h3><table class="nota-itens"><thead><tr><th>Descrição</th><th style="width:60px">Qtd</th><th style="width:120px">Valor Unit.</th><th style="width:120px">Total</th></tr></thead><tbody>${itens || '<tr><td colspan="4">Nenhum item</td></tr>'}</tbody><tfoot><tr style="background:#f0f0f0"><td colspan="3" style="text-align:right"><strong>TOTAL</strong></td><td style="text-align:right;font-size:18px"><strong>${moeda(nd.valorTotal)}</strong></td></tr></tfoot></table><p><strong>Motivo:</strong> ${esc(nd.motivo || 'N/A')}</p><p><strong>Status Pagamento:</strong> ${esc(nd.pagamentoStatus || 'Pendente')}</p>`;
+    $('notaDespesaManutencao').style.display = 'block';
+}
+
+/* ============ EXPORTAÇÕES / EXCLUIR ============ */
+function exportarExcel() {
+    if (!reqs.length) { mostrarNotificacao('Sem dados para exportar.', 'warning'); return; }
+    const cab = ['Código', 'Data', 'Solicitação de Serviço', 'Tipo', 'Equipamento', 'Local', 'Descrição', 'Estado', 'Solicitante', 'Email', 'Diagnóstico', 'Categoria de resolução', 'Origem do Recurso', 'Detalhes Transferência', 'Detalhes Consumo', 'Fornecedor', 'Descrição Compra', 'Valor Total (KZ)', 'Relatório Execução', 'Data Execução', 'Executado por', 'Data Confirmação', 'Parecer CG', 'Parecer Director', 'Data Pagamento', 'Comprovativo', 'Anexos'];
+    const lin = reqs.map(r => [r.codigo, fmtD(r.data), { manutencao: 'Manutenção', materiais: 'Materiais' }[r.tipo] || r.tipo, r.categoria || '', r.equipamento, r.local, r.descricao, statusTexto(r), r.solicitante, r.email, r.diagnostico, RES[r.opcaoResolucao] || '', r.origemRecurso, r.detalhesTransferencia, r.detalhesConsumo, r.fornecedor, r.descricaoCompra, r.valorTotal || 0, r.relatorioExecucao, fmtD(r.dataExecucao), r.tecnicoResponsavel, fmtD(r.dataConclusao), r.parecerCG, r.parecerDiretor, fmtD(r.dataPagamento), r.comprovativo, (r.anexos || []).map(a => a.nome).join('; ')]);
+    const h = [['Código', 'Data/Hora', 'Utilizador', 'Ação']], it = [['Código', 'Fornecedor', 'Descrição', 'Qtd', 'Valor Unit. (KZ)', 'Total (KZ)']];
+    reqs.forEach(r => { (r.historico || []).forEach(x => h.push([r.codigo, fmtDT(x.data), x.usuario, x.acao])); ((r.notaDespesa && r.notaDespesa.itens) || []).forEach(i => it.push([r.codigo, r.notaDespesa.fornecedor || '', i.desc, i.qtd, i.preco, i.total])); });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cab, ...lin]), 'Requisições');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(h), 'Histórico');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(it), 'Itens de Despesa');
+    XLSX.writeFile(wb, `manutencao_${hoje()}.xlsx`);
+    mostrarNotificacao('📊 Excel exportado!', 'success');
+}
+function exportarPDF() {
+    const { jsPDF } = window.jspdf; const d = new jsPDF();
+    d.setFontSize(16); d.setTextColor(230, 81, 0); d.text('ACCORD GROUP — Requisições de Manutenção', 14, 18);
+    d.setFontSize(10); d.text('Gerado em: ' + new Date().toLocaleDateString('pt-PT'), 14, 25);
+    d.autoTable({ startY: 30, head: [['Código', 'Data', 'Equipamento', 'Tipo', 'Estado', 'Valor (KZ)']], body: reqs.map(r => [r.codigo, fmtD(r.data), r.equipamento, tipoTexto(r), statusTexto(r), (r.valorTotal || 0).toLocaleString('pt-AO')]), headStyles: { fillColor: [230, 81, 0] }, styles: { fontSize: 8 } });
+    d.save(`manutencao_${hoje()}.pdf`);
+}
+function exportarDados() {
+    const b = new Blob([JSON.stringify({ requisicoes: reqs, exportedAt: new Date().toISOString() }, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `kero_manutencao_backup_${hoje()}.json`; a.click(); URL.revokeObjectURL(a.href);
+}
+async function excluirRequisicao(id) {
+    const r = achar(id); if (!r || perfil() !== 'Administrador') return;
+    if (!confirm('Excluir permanentemente?')) return;
+    showLoading();
+    try {
+        if (/^\d+$/.test(String(r.id))) {
+            const t = await getSharePointToken(), s = await getSiteId();
+            const x = await fetch(`https://graph.microsoft.com/v1.0/sites/${s}/lists/${LISTA()}/items/${r.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` } });
+            if (!x.ok && x.status !== 404) throw new Error('HTTP ' + x.status);
+        }
+        reqs = reqs.filter(q => q !== r); salvarLocal(); refrescar(); mostrarNotificacao('Requisição excluída.', 'info');
+    } catch (e) { aviso('Erro ao excluir no SharePoint: ' + e.message); } finally { hideLoading(); }
+}
+
+/* ============ INICIALIZAÇÃO ============ */
+function injetarCSS() {
+    if ($('keroManutCSS')) return;
+    const s = document.createElement('style'); s.id = 'keroManutCSS';
+    s.textContent = `
+    .manutencao-container .content-manutencao{min-width:0}
+    .manutencao-container .kpi-grid-manutencao{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:8px!important}
+    .manutencao-container .kpi-card-manutencao{padding:10px 8px!important;min-width:0;border-radius:12px!important}
+    .manutencao-container .kpi-card-manutencao .kpi-info h4{font-size:9.5px!important;letter-spacing:0!important;line-height:1.15;margin-bottom:4px;white-space:normal;word-break:break-word}
+    .manutencao-container .kpi-card-manutencao .kpi-info span{font-size:20px!important}
+    .manutencao-container .kpi-card-manutencao .kpi-icon{display:none}
+    @media (max-width:640px){.manutencao-container .kpi-grid-manutencao{grid-template-columns:repeat(5,minmax(0,1fr))!important}}
+    .manutencao-container .type-badge.type-manutencao{background:#fff3e0;color:#E65100}
+    .manutencao-container .type-badge.type-materiais{background:#e3f2fd;color:#1565c0}`;
+    document.head.appendChild(s);
+}
+function montarKPIs() {
+    const g = document.querySelector('.kpi-grid-manutencao'); if (!g) return;
+    g.innerHTML = CARDS.map(c => `<div class="kpi-card-manutencao" onclick="manutencaoApp.filtrarPorStatus('${c[2]}')"><div class="kpi-info"><h4>${c[1]}</h4><span id="${c[0]}">0</span></div><div class="kpi-icon"><i class="fas ${c[3]}"></i></div></div>`).join('');
+}
+function setupDrop() {
+    const drop = $('dropzoneRequisicaoManutencao'), inp = $('requisicaoManutencaoFileInput'), list = $('requisicaoManutencaoFileList');
+    if (!drop || drop._ok) return; drop._ok = true;
+    drop.addEventListener('click', () => inp.click());
+    inp.addEventListener('change', e => {
+        const f = e.target.files[0]; if (!f) return;
+        const rd = new FileReader();
+        rd.onload = ev => {
+            anexo = { name: f.name, data: ev.target.result };
+            list.innerHTML = `<div class="file-item"><span><i class="fas fa-file"></i> ${esc(f.name)}</span><span class="file-remove" id="rmAnexoM">✕</span></div>`;
+            $('rmAnexoM').onclick = () => { anexo = null; list.innerHTML = ''; inp.value = ''; };
+        };
+        rd.readAsDataURL(f);
+    });
+}
+async function inicializar() {
+    injetarCSS(); montarKPIs();
+    const nd = $('notaDespesaManutencao'); if (nd) nd.style.display = 'none';
+    await carregarSP();
+    document.querySelectorAll('#manutencaoSection .section').forEach(s => s.classList.remove('active'));
+    $('section-dashboard-manutencao').classList.add('active');
+    document.querySelectorAll('.sidebar-manutencao .menu li').forEach(li => {
+        li.classList.toggle('active', li.dataset.section === 'dashboard-manutencao');
+        if (li._clickHandler) li.removeEventListener('click', li._clickHandler);
+        li._clickHandler = function () { if (this.dataset.section) mudarSecao(this.dataset.section, this); };
+        li.addEventListener('click', li._clickHandler);
+    });
+    const sel = $('manutencaoFilterStatus');
+    sel.innerHTML = Object.entries(FILTROS).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
+    sel.value = fStatus = 'all'; fSearch = ''; pagina = 1;
+    const srch = $('manutencaoFilterSearch'); if (!srch._ok) { srch._ok = true; srch.addEventListener('keyup', e => { if (e.key === 'Enter') filtrarRequisicoes(); }); }
+    const form = $('formNovaRequisicaoManutencao'); if (!form._ok) { form._ok = true; form.addEventListener('submit', novaRequisicao); }
+    const btn = $('btnNovaRequisicaoManutencao'); if (btn && !btn._ok) { btn._ok = true; btn.addEventListener('click', e => { e.preventDefault(); abrirModal('modalNovaRequisicaoManutencao'); }); }
+    setupDrop();
+    refrescar();
+    mostrarNotificacao(`👋 Bem-vindo ao módulo Manutenção, ${usuarioAtual.nome}!`, 'success');
+}
+
+Object.assign(manutencaoApp, {
+    inicializar, filtrarRequisicoes, limparFiltros, filtrarPorStatus, mudarSecao,
+    abrirAvaliacao, abrirCG, abrirDiretor, abrirFinancas, abrirExecucao, abrirConfirmacao, _tgl: tgl,
+    abrirDetalhes: detalhes, visualizarAnexo, visualizarNotaDespesa, excluirRequisicao,
+    exportarExcel, exportarPDF, exportarDados,
+    renderizarRequisicoesM: renderReqs, renderizarAprovacoesM: renderAprov, carregarDashboardM: dashboard, atualizarRelatoriosM: relatorios
+});
+})();
+</script>
 
         // ============================================================
         // MÓDULO MOBILIDADE
